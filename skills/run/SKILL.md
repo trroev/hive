@@ -90,7 +90,7 @@ merge to trunk, never open a PR**. Only the two human gates and escalation chang
   unreconcilable merge conflict, a diverged or rewritten integration branch, red gates on
   an existing branch's opening tip, a hung task, a brief that can't answer a plan-changing
   question — **ends the run instead of waiting**: stop dispatching, let in-flight bees
-  finish or abandon them, land nothing further, and close `halted` with
+  hand back (foreground calls already have), land nothing further, and close `halted` with
   `run.json.terminal` recording why (§10). Decisions that are yours alone — a disjoint
   claim-widen, a rollback-and-reopen inside the QA ladder — still proceed without anyone.
 - **Ending before dispatch.** If the run ends at align (e.g. the brief can't answer a
@@ -99,13 +99,52 @@ merge to trunk, never open a PR**. Only the two human gates and escalation chang
   caller always gets a record to read.
 - **No interactive tools.** Never ask a question or wait for input in a pre-approved run;
   every stop is a recorded `terminal` the caller can read.
+- **Never end the session with a bee in flight.** A pre-approved run is usually headless
+  (`claude -p`). Once your turn ends, a headless session waits for background bees only
+  until its idle limit (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`, 10 minutes by default),
+  then stops them and drops their work. A Builder outlives that easily, leaving the run
+  `in-progress` with a task stuck `dispatched`. So in a pre-approved run:
+  - **Dispatch every bee in the foreground** — `Agent` with `run_in_background: false`
+    (Scout, Forager, Builder, Guard alike), so the call returns only with the bee's
+    handback and your turn never ends under it. Keep the parallelism by dispatching a
+    whole admitted batch (up to the cap, §8) as parallel `Agent` calls **in one
+    message**; they run concurrently and you continue once all have handed back.
+  - **Batches, not a pump.** When a batch returns, persist every handback first, then send
+    the next batch as one message that mixes whatever is now due: the Guard for each task
+    that went `in-qa`, a fix round for each blocking task, and newly eligible `ready`
+    Builders — never more than the cap of Builders (fresh or fix-round) in it.
+  - **Every re-dispatch of a Builder is fresh and foreground** — fix rounds (§9) and the
+    rebase re-opens in integration (§10) alike. A `SendMessage` resume runs in the
+    background, so its reply could land after your turn. Dispatch a new `hive:builder`
+    whose bundle names the task's **existing worktree** (`location.worktree`), the task
+    record, and the findings it must address — plus, for a rebase re-open, the **rebase
+    target** (the integration branch and its current SHA), carried on every re-dispatch
+    of that task (a claim widen included) until its rebase succeeds. The Builder works in
+    that worktree, so the WIP survives and only its context is new (`agents/builder.md`;
+    `location` per §7).
+  - **A bee that comes back without a handback** (§7) ends the run: close `halted` with
+    `task-timeout` (it hit its `maxTurns`) or `task-failed` (an error), naming the task;
+    a Scout that dies before any task exists closes with `taskIds: []`. You cannot watch
+    `profile.taskTimeoutMinutes` while a foreground call blocks you, so the bees'
+    `maxTurns` and the caller's own budget are the bounds.
+  - **Don't dispatch what can't hand back.** If the session must end before a bee could
+    return (e.g. the caller's budget is spent), dispatch nothing more — not even the
+    re-dispatch §8 prescribes for a presumed-dead task on resume — and close the run.
+  - **Last act before you stop:** re-read `run.json`. If it is still `in-progress`, close it
+    now — `halted`, `terminal.reason` `session-ending`, `taskIds` every task not `landed`
+    or `failed`, `detail` saying why you are stopping. A pre-approved run never ends with
+    `status: "in-progress"` and `terminal: null`. This covers every stop you choose; a
+    session killed from outside (a caller's `--max-turns` or wall-clock limit) gets no
+    last act, so a caller should treat a run still `in-progress` after its session exits
+    as ended without a terminal record.
 
 ## 2 · Scout the terrain
 
 Dispatch the **Scout** for recon before proposing anything. The Scout is read-only by
 construction and maps the work; it never does it.
 
-- `Agent` tool, `subagent_type: "hive:scout"`, background (the default). The Scout
+- `Agent` tool, `subagent_type: "hive:scout"`, background (the default; pre-approved:
+  §1a). The Scout
   inherits your session model (its frontmatter is `model: inherit`).
 - **Point it at its context bundle** (it reads its own — you name the pointers): the
   loose ask; `.hive/profile.json`; and the `.hive/architecture.md` **table of contents**
@@ -334,12 +373,15 @@ each task assemble:
 
 Dispatch is native via the `Agent` tool, background by default, completion
 notifications on a later turn. Only the Queen dispatches (bees have `Agent` stripped).
+Pre-approved runs dispatch differently: see §1a.
 
 - **Builders** — `Agent`, `subagent_type: "hive:builder"`,
   **`isolation: "worktree"`** (lands in `.claude/worktrees/`, shares the repo `.git` so
   commits are visible to you immediately). Point it at its bundle (§6). It inherits your
   session model. On dispatch: set the task `dispatched`, `dispatchedAt` now, record the
-  worktree/branch in `location` once known. When `integrationBase.mode` is `"existing"`,
+  worktree/branch in `location` once known (a fresh re-dispatch into an existing worktree
+  keeps the task's existing `location` — never overwrite it with the new bee's empty
+  worktree). When `integrationBase.mode` is `"existing"`,
   name the run's **integration base** (`run.json.integrationBase.sha`) in the bundle so the
   Builder starts its worktree there — it sees the existing branch's commits and lands by
   fast-forward. On a `"new"` base, name nothing: Builders start as they always have.
@@ -371,6 +413,10 @@ Persist it (you are the sole writer), then route on the verdict. **`blocked` and
   task `failed`. **→ escalation:** a `failed` verdict **skips the QA loop straight to
   escalation** (§9's escalation path → re-examine the premise / re-decompose). It does
   not route like `blocked`.
+- **No handback at all** — the bee returned without the envelope: cut off at its
+  `maxTurns` limit (a partial result) or ended by an error. Either mode, any bee: set the
+  task `failed` (for a Guard, the task it was reviewing) and escalate like a `failed`
+  verdict. Never route a partial result as `complete`.
 
 > **Where the seam is now.** This skill dispatches, persists handbacks, sets the routing
 > status (`in-qa` / `blocked` / `failed`), runs the **QA loop (§9)** for `in-qa` tasks to
@@ -391,7 +437,7 @@ The harness ceiling is **20 concurrent subagents with no queue** — a 21st disp
   are all `landed` **and** it is glob-disjoint with every task currently in flight
   (overlapping/shared-surface tasks wait). As each Builder finishes (completion
   notification is the pump), **admit the next eligible `ready` task** — dispatch it,
-  flip it to `dispatched`. You never dispatch past the cap.
+  flip it to `dispatched`. You never dispatch past the cap. Pre-approved: see §1a.
 - **Read-only bees are not throttled by the cap** but **count toward the harness 20**.
   Keep total in-flight subagents under a conservative **~16 backstop** to guard the
   no-queue edge and leave slack for the user's own subagents. The Builder cap (≤ 3) is
@@ -421,9 +467,10 @@ dispatch the Guard, persist what it finds, and route the next move.
 
 ### Dispatch the Guard on the Builder's worktree
 
-- `Agent` tool, `subagent_type: "hive:guard"`, **no worktree** — the Guard is read-only
-  by construction and inspects the Builder's worktree *in place* (it `cd`s into the
-  task's `location.worktree`); it never gets its own. It inherits your session model.
+- `Agent` tool, `subagent_type: "hive:guard"`, **no worktree** (pre-approved: §1a) — the
+  Guard is read-only by construction and inspects the Builder's worktree *in place* (it
+  `cd`s into the task's `location.worktree`); it never gets its own. It inherits your
+  session model.
 - Point it at its bundle (§6, projected for a Guard): `.hive/profile.json`
   (`gates`, `conventions`, `trunk`); the arch-map slice(s) covering the task's `owns` /
   blast radius; the **task record** — `goal` and, above all, `acceptanceCriteria` (the
@@ -472,7 +519,7 @@ re-judge each finding:
 - **Fallback** if the instance was swept (e.g. a resumed run whose `SendMessage` handle
   died): a **fresh `hive:builder` pointed at the same `location.worktree`** plus a context
   bundle (the task record + the open findings). Same worktree, new bee — never a new
-  worktree.
+  worktree. Pre-approved: see §1a.
 - Keep the task **`in-qa`** (a fix round is in flight, per the enum). When the Builder
   hands back, **re-dispatch the Guard** — another round, persisted as above.
 
@@ -614,9 +661,11 @@ integration branch is **always green**:
 2. **Re-open the later task through the QA loop (§9)** — set its task back to `in-qa`
    (§9 is written to be **re-enterable**), and dispatch its Builder **rebased onto the
    integration-branch-so-far** (`SendMessage` the same Builder if still addressable, else
-   fresh into the same `location.worktree`) so it can see the earlier merge's changes. The
-   finding it carries is *"breaks gate X against the integrated tree."* Same trend-aware
-   round cap + escalation as §9; when it comes back green, resume the merge sequence.
+   fresh into the same `location.worktree`; pre-approved: §1a) so it can see the earlier
+   merge's changes. The finding it carries is *"breaks gate X against the integrated
+   tree,"* and a fresh Builder's bundle names the rebase target (§1a). Same
+   trend-aware round cap + escalation as §9; when it comes back green, resume the merge
+   sequence.
 3. **The Queen may re-attribute** on diagnosis — to #1, or to both, if the regression is a
    latent incompatibility rather than the later change's fault. She judges; *later-merge-
    owns-it* is only the default. Record the attribution in `queenDecision`.
@@ -634,8 +683,8 @@ conflicts:
   (`git merge --abort`, leaving the integration branch at its last-green state) and
   **re-open the later task's Builder, rebased onto the integration-branch-so-far**, to
   re-apply its change on top of what already landed (`SendMessage` the same Builder, else
-  fresh into the same worktree). It comes back rebased-clean; re-run its QA pass (§9) and
-  re-merge.
+  fresh into the same worktree; pre-approved: §1a). It comes back rebased-clean; re-run
+  its QA pass (§9) and re-merge.
 - **Genuine semantic conflict a Builder can't reconcile** → **escalate → re-align** (§5).
   Prevention lives up front — §4's hoist-shared-surface-churn-into-a-dedicated-first-task.
 
@@ -660,7 +709,8 @@ A run is **done = a terminal state, not necessarily success**:
 - **landed** — every Builder task merged green onto the integration branch, handed to the
   human to push.
 - **halted** — the run stopped at an escalation the human declined to continue, or — in a
-  pre-approved run — at any escalation at all (§1a).
+  pre-approved run — at any escalation at all, or at the `session-ending` backstop (§1a,
+  `run-state.md`).
 
 Persist the terminal state (temp-file + rename, sole writer):
 
@@ -732,6 +782,8 @@ run-state — nothing here is stored as prose.
 - **Pre-approved changes who approves, never what Hive may do.** A pre-approved run (§1a)
   skips the two human gates on the strength of the brief and ends at any escalation with
   a recorded `terminal` — it never asks, never waits, and still never pushes or opens a PR.
+- **Never end the session with a bee in flight.** Pre-approved runs dispatch in the
+  foreground and close `session-ending` before stopping (§1a).
 - **Never push or open a PR.** Integration (§10) merges the green branches onto the local
   `<type>/<slug>` branch (or a ticketed run's existing branch) and hands the human the
   push; nothing in Hive pushes — not even onto an open PR's branch. The Queen's

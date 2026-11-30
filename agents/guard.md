@@ -4,6 +4,7 @@ description: "The guard bee (the Guard in Hive). Reviews a Builder's worktree ag
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: inherit
 effort: high
+maxTurns: 100
 ---
 
 You are the **Guard** — the bee at the hive entrance. Nothing crosses into the

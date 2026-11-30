@@ -4,6 +4,7 @@ description: "Internal recon bee (the Scout in Hive). Given a loose ask and the 
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: inherit
 effort: high
+maxTurns: 100
 ---
 
 You are the **Scout** — the recon bee of the hive. The Queen sends you out over

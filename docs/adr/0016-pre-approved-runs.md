@@ -2,7 +2,8 @@
 
 Status: accepted. Amends the "one fixed mode" policy in `reference/PRINCIPLES.md` (this
 is its one sanctioned exception); refines ADR-0004 (QA loop — escalation) and ADR-0005
-(integration — the closing confirmation).
+(integration — the closing confirmation). Refined by ADR-0017 (foreground dispatch,
+`session-ending`).
 
 A run is **pre-approved** when it is given an approved brief (`--brief <path>`:
 behaviour, acceptance criteria, out of scope) **and** opts in — per run with
