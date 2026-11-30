@@ -1,30 +1,44 @@
 # Pre-approved runs dispatch in the foreground and never exit without a terminal record
 
-Status: accepted. Refines ADR-0016 (pre-approved runs) and, for pre-approved runs only,
-the background-dispatch default of the run skill (§7). Issue #22.
+Status: accepted. Refines ADR-0016 (pre-approved runs) and, for pre-approved runs
+only, ADR-0004 (QA loop — how a fix round reaches the Builder) and the run skill's
+background-dispatch default (§7). Issue #22.
 
 A pre-approved run dispatches every bee **in the foreground** (`Agent` with
 `run_in_background: false`), batching an admitted set of Builders, up to the cap, as
-parallel calls in one message. Fix rounds take the existing fallback (a fresh Builder in
-the same worktree, foreground) rather than a `SendMessage` whose reply would land on a
-later turn. Before the Queen stops, she re-reads `run.json`: a run still `in-progress` is
-closed `halted` with the new terminal reason **`session-ending`**, naming the tasks still
-in flight. A pre-approved run never exits with `terminal: null`.
+parallel calls in one message. Every Builder re-dispatch (fix round, rebase re-open)
+is a **fresh foreground Builder working in the task's existing worktree**, never a
+`SendMessage` resume. Bees carry a `maxTurns` limit; one that returns without a
+handback ends the run (`task-timeout` or `task-failed`). Before the Queen stops, she
+re-reads `run.json`: a run still `in-progress` is closed `halted` with the new
+terminal reason **`session-ending`**, listing every task not `landed` or `failed`.
 
-**Why:** a pre-approved run is usually headless (`claude -p`), and a headless session
-exits when the Queen's turn ends. ADR-0012 already records that in-flight subagents die
-with their parent session. With background dispatch, the "completion notification on a
-later turn" never arrives: a headless caller (a software factory, issue #22) saw a run end with its only Builder still
-`dispatched`, `run.json` `in-progress`, and nothing to read. Foreground dispatch ties the
-Queen's turn to her bees' lifetimes; the `session-ending` close is the backstop for
-whatever still cuts the session short, so the caller always gets a record.
+**Why:** a pre-approved run is usually headless (`claude -p`). Once the Queen's turn
+ends, a headless session waits for background subagents only until an idle limit
+(`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`, 10 minutes by default), then stops them and
+drops their work. In #22 the run ended about 16 minutes after its only Builder was
+dispatched in the background: `run.json` `in-progress`, `terminal: null`, nothing
+built. A foreground call keeps the Queen's turn open until the bee hands back, so the
+limit never applies. A `SendMessage` resume runs in the background, so it would bring
+the limit back; hence the fresh Builder.
 
-**Considered:** keeping background dispatch and telling the Queen to wait for
-notifications. That relies on the harness keeping a `-p` session alive across
-notifications, which it didn't. Foreground is the mechanism that holds by construction;
-waiting stays only as the fallback for a harness that can't dispatch in the foreground.
+**Evidence (2026-11-30, Claude Code 2.1.332, `claude -p`):** an `Agent` call with
+`run_in_background: false` blocked about 96 s and returned the subagent's handback in
+the same turn. With `run_in_background: true` the turn ended at once; the session
+waited and gave the Queen a new turn when the subagent finished (within the limit).
+Sources: code.claude.com docs — headless ("Background tasks at exit"), sub-agents
+(`maxTurns`, resume).
 
-**Rejected:** foreground dispatch for interactive runs (a human session has later turns,
-and background keeps the Queen responsive); a detached fleet that survives the session
-(still unbuilt, ADR-0012); having the caller patch `run.json` after the fact (the Queen
-is the sole writer, ADR-0006).
+**ADR-0004:** it rejected "a fresh Builder per round (throws away worktree +
+context)". This keeps the worktree, so the WIP survives; only the Builder's context is
+new, which the task record and findings in its bundle replace. That route was already
+ADR-0004's fallback; a pre-approved run simply always takes it.
+
+**Considered:** keeping background dispatch and asking callers to raise or remove the
+idle limit. It works within the limit, but leaves the run's survival to a caller's
+environment; it stays a recommendation for callers, not the mechanism.
+
+**Rejected:** foreground dispatch for interactive runs (a human session has later
+turns, and background keeps the Queen responsive); a detached fleet that survives the
+session (still unbuilt, ADR-0012); having the caller patch `run.json` after the fact
+(the Queen is the sole writer, ADR-0006).

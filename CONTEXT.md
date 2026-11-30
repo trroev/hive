@@ -146,8 +146,8 @@ One invocation of `/hive:run` on a loose ask: scout → align → build → QA l
 integrate. It ends in a **terminal state** — **landed** (all tasks merged onto a
 green integration branch, handed to the human to push) or **halted** (stopped at
 an escalation the human chose not to continue — or, in a
-[pre-approved run](#pre-approved-run), at any escalation or when the session is ending with
-work still in flight). The Queen closes a run with a
+[pre-approved run](#pre-approved-run), at any escalation, or when the session is
+ending before every dispatched task has handed back). The Queen closes a run with a
 one-screen outcome summary, the mirror of the align checkpoint.
 
 ## Integration
@@ -178,8 +178,11 @@ A [run](#run) whose decomposition was approved **before** it started: an outside
 caller supplies a brief someone already approved (behaviour, acceptance criteria,
 out of scope), and the repo or the invocation opts in. The brief stands in for both
 human gates, and any escalation **ends the run** rather than waiting for a human.
-The opposite is an **interactive** run. Neither mode lets Hive push, merge to trunk,
-or open a PR.
+Because such a run is usually headless, the Queen dispatches its bees in the
+foreground, in batches, and re-dispatches a Builder fresh into its existing worktree
+rather than resuming it; before stopping she closes any run still in progress as
+halted (`session-ending`). The opposite is an **interactive** run. Neither mode lets
+Hive push, merge to trunk, or open a PR.
 
 ## Run state
 
@@ -202,7 +205,8 @@ profile-set (`maxConcurrentBuilders`) with a per-run override. Read-only bees
 (Scout/Forager/Guard) aren't throttled by it but still count toward the harness's
 hard ceiling of 20 concurrent subagents. Because the harness has **no queue**
 (a 21st dispatch errors), the Queen self-throttles: eligible tasks beyond the cap
-wait in the `ready` state and she admits the next as each worker finishes. A
+wait in the `ready` state and she admits the next as each worker finishes (in a
+pre-approved run, with the next batch once the current one has handed back). A
 ~16-total internal backstop guards the no-queue edge; the Builder cap is the real
 governor and keeps a run far below 20. The cap is a *scheduling* knob — it shows
 in the align view but never changes what the human approves.
@@ -212,9 +216,9 @@ in the align view but never changes what the human approves.
 The autonomous cycle after a Builder hands back: Guard reviews the worktree and
 returns findings; blocking findings route back to the **same Builder**
 (`SendMessage`, worktree + context intact; fresh-into-the-same-worktree as
-fallback) for a fix round; Guard re-reviews. Runs AFK between two human
-gates — the align checkpoint on entry, integration on exit (a pre-approved run
-has neither). Bounded by a
+fallback, and always in a pre-approved run) for a fix round; Guard re-reviews.
+Runs AFK between two human gates — the align checkpoint on entry, integration on
+exit (a pre-approved run has neither). Bounded by a
 trend-aware round cap (default ~2, profile-overridable): extended a round while
 blocking findings shrink, escalated early when they don't. Escalation hands up
 to the Queen to re-examine the premise and, if the task is mis-scoped,

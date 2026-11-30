@@ -22,4 +22,9 @@ run-until-clean; a human inside every round (defeats the fleet).
 **Note:** in a pre-approved run there is no human to escalate to — an escalation ends
 the run with a recorded outcome instead; see ADR-0016.
 
+**Note:** a pre-approved run always takes the fresh-into-the-same-worktree route for a
+fix round, since a `SendMessage` resume runs in the background; the worktree is kept,
+only the Builder's context is new. This is not the rejected fresh Builder per round
+(which also threw away the worktree); see ADR-0017.
+
 See `reference/lifecycle.md`.
