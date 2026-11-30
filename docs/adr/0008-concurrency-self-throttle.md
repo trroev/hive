@@ -17,4 +17,8 @@ block for us, so the Queen's own dispatch loop must be the throttle.
 bottleneck); leaning on the harness to queue excess dispatches (it errors
 instead).
 
+
+**Note:** a pre-approved run admits Builders per batch, once the current foreground
+batch has handed back, rather than as each worker finishes; see ADR-0017.
+
 See `CONTEXT.md` (Concurrency cap).

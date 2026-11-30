@@ -111,8 +111,8 @@ Field notes:
 - `status` — the **run-level roll-up**, one authoritative value. `in-progress`
   until the run reaches a [terminal state](../CONTEXT.md#run); then `landed` (all
   tasks merged green) or `halted` (stopped at an escalation the human declined to
-  continue — or, in a pre-approved run, at any escalation, or because the session is
-  ending before every dispatched task has handed back). It flips once, in the same
+  continue — or, in a pre-approved run, at any escalation, or at the `session-ending`
+  backstop below). It flips once, in the same
   write as `terminal`; together they are the only post-align change to `run.json`.
 - `approval` — how the decomposition was approved. `interactive`: a human approved it
   at the align checkpoint. `pre-approved`: an outside caller's brief (stored as
@@ -136,7 +136,8 @@ Field notes:
   trend) · `task-failed` (a `failed` verdict) · `needs-realign` (a shape change needing
   fresh approval) · `merge-conflict` (unreconcilable) · `branch-diverged` (integration
   branch diverged or rewritten) · `base-gates-red` (an existing branch's opening tip
-  fails its gates) · `task-timeout` (a silent/hung task) · `brief-unanswerable` (a
+  fails its gates) · `task-timeout` (a silent/hung task, or a bee
+  cut off at its `maxTurns` limit) · `brief-unanswerable` (a
   plan-changing question the brief can't answer) · `out-of-brief-scope` (the work can't
   be done inside the brief) · `session-ending` (pre-approved only: the session is ending
   before every dispatched task has handed back; `taskIds` lists every task not `landed`
@@ -233,7 +234,7 @@ are how the Queen infers it:
 - **Silence during a run.** A task sitting at `dispatched` with no `handbackAt`
   past its budget is silence. The Queen marks it `failed` and escalates. The
   budget is the optional per-task wall-clock timeout (a profile field, default
-  none — see spec §9); `maxTurns` per agent (profile, spec §4) guards a runaway
+  none — see spec §9); `maxTurns` per agent (agent frontmatter) guards a runaway
   worker, not a silent one.
 - **A stale `dispatched` on resume is presumed dead.** When a crashed session
   resumes, any task still at `dispatched` with no persisted handback had its live

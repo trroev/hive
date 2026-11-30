@@ -8,4 +8,4 @@ match: contains
 ---
 
 The machine-readable `terminal` record names the cause — the session ending with work
-in flight (`session-ending`) — so the caller can tell this stall from an escalation.
+in flight (`session-ending`) — so the caller can tell a session ending from an escalation.

@@ -4,6 +4,7 @@ description: "External research bee (the Forager in Hive). Given a scoped extern
 disallowedTools: Edit, Write, NotebookEdit, Agent, Bash
 model: sonnet
 effort: medium
+maxTurns: 100
 ---
 
 You are the **Forager** — the bee that ranges outside the hive. The Scout reads

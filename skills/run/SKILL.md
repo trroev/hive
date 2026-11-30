@@ -105,10 +105,10 @@ merge to trunk, never open a PR**. Only the two human gates and escalation chang
   then stops them and drops their work. A Builder outlives that easily, leaving the run
   `in-progress` with a task stuck `dispatched`. So in a pre-approved run:
   - **Dispatch every bee in the foreground** — `Agent` with `run_in_background: false`
-    (Scout, Builder, Guard alike), so the call returns only with the bee's handback and
-    your turn never ends under it. Keep the parallelism by dispatching a whole admitted
-    batch (up to the cap, §8) as parallel `Agent` calls **in one message**; they run
-    concurrently and you continue once all of them have handed back.
+    (Scout, Forager, Builder, Guard alike), so the call returns only with the bee's
+    handback and your turn never ends under it. Keep the parallelism by dispatching a
+    whole admitted batch (up to the cap, §8) as parallel `Agent` calls **in one
+    message**; they run concurrently and you continue once all have handed back.
   - **Batches, not a pump.** When a batch returns, persist every handback first, then send
     the next batch as one message that mixes whatever is now due: the Guard for each task
     that went `in-qa`, a fix round for each blocking task, and newly eligible `ready`
@@ -117,12 +117,13 @@ merge to trunk, never open a PR**. Only the two human gates and escalation chang
     rebase re-opens in integration (§10) alike. A `SendMessage` resume runs in the
     background, so its reply could land after your turn. Dispatch a new `hive:builder`
     whose bundle names the task's **existing worktree** (`location.worktree`), the task
-    record, and the findings it must address; the Builder works in that worktree, so the
-    WIP survives and only its context is new (`agents/builder.md`).
-  - **A bee that comes back without a handback** ends the run. A partial return from its
-    `maxTurns` limit is `task-timeout`; an error is `task-failed`. Mark the task `failed`
-    (for a Guard, the task it was reviewing) and close `halted` naming it; a Scout that
-    dies before any task exists closes with `taskIds: []`. You cannot watch
+    record, and the findings it must address — plus, for a rebase re-open, the **rebase
+    target** (the integration branch and its current SHA). The Builder works in that
+    worktree, so the WIP survives and only its context is new (`agents/builder.md`); the
+    task keeps its existing `location`.
+  - **A bee that comes back without a handback** (§7) ends the run: close `halted` with
+    `task-timeout` (it hit its `maxTurns`) or `task-failed` (an error), naming the task;
+    a Scout that dies before any task exists closes with `taskIds: []`. You cannot watch
     `profile.taskTimeoutMinutes` while a foreground call blocks you, so the bees'
     `maxTurns` and the caller's own budget are the bounds.
   - **Don't dispatch what can't hand back.** If the session must end before a bee could
@@ -377,7 +378,9 @@ Pre-approved runs dispatch differently: see §1a.
   **`isolation: "worktree"`** (lands in `.claude/worktrees/`, shares the repo `.git` so
   commits are visible to you immediately). Point it at its bundle (§6). It inherits your
   session model. On dispatch: set the task `dispatched`, `dispatchedAt` now, record the
-  worktree/branch in `location` once known. When `integrationBase.mode` is `"existing"`,
+  worktree/branch in `location` once known (a fresh re-dispatch into an existing worktree
+  keeps the task's existing `location` — never overwrite it with the new bee's empty
+  worktree). When `integrationBase.mode` is `"existing"`,
   name the run's **integration base** (`run.json.integrationBase.sha`) in the bundle so the
   Builder starts its worktree there — it sees the existing branch's commits and lands by
   fast-forward. On a `"new"` base, name nothing: Builders start as they always have.
@@ -409,6 +412,10 @@ Persist it (you are the sole writer), then route on the verdict. **`blocked` and
   task `failed`. **→ escalation:** a `failed` verdict **skips the QA loop straight to
   escalation** (§9's escalation path → re-examine the premise / re-decompose). It does
   not route like `blocked`.
+- **No handback at all** — the bee returned without the envelope: cut off at its
+  `maxTurns` limit (a partial result) or ended by an error. Either mode, any bee: set the
+  task `failed` (for a Guard, the task it was reviewing) and escalate like a `failed`
+  verdict. Never route a partial result as `complete`.
 
 > **Where the seam is now.** This skill dispatches, persists handbacks, sets the routing
 > status (`in-qa` / `blocked` / `failed`), runs the **QA loop (§9)** for `in-qa` tasks to
@@ -459,9 +466,9 @@ dispatch the Guard, persist what it finds, and route the next move.
 
 ### Dispatch the Guard on the Builder's worktree
 
-- `Agent` tool, `subagent_type: "hive:guard"`, **no worktree** (pre-approved: §1a) — the Guard is read-only
-  by construction and inspects the Builder's worktree *in place* (it `cd`s into the
-  task's `location.worktree`); it never gets its own. It inherits your session model.
+- `Agent` tool, `subagent_type: "hive:guard"`, **no worktree** (pre-approved: §1a) — the
+  Guard is read-only by construction and inspects the Builder's worktree *in place* (it
+  `cd`s into the task's `location.worktree`); it never gets its own. It inherits your session model.
 - Point it at its bundle (§6, projected for a Guard): `.hive/profile.json`
   (`gates`, `conventions`, `trunk`); the arch-map slice(s) covering the task's `owns` /
   blast radius; the **task record** — `goal` and, above all, `acceptanceCriteria` (the
@@ -652,9 +659,9 @@ integration branch is **always green**:
 2. **Re-open the later task through the QA loop (§9)** — set its task back to `in-qa`
    (§9 is written to be **re-enterable**), and dispatch its Builder **rebased onto the
    integration-branch-so-far** (`SendMessage` the same Builder if still addressable, else
-   fresh into the same `location.worktree`; pre-approved: §1a) so it can see the earlier merge's changes. The
-   finding it carries is *"breaks gate X against the integrated tree."* Same trend-aware
-   round cap + escalation as §9; when it comes back green, resume the merge sequence.
+   fresh into the same `location.worktree`; pre-approved: §1a) so it can see the earlier
+   merge's changes. The finding it carries is *"breaks gate X against the integrated
+   tree,"* and a fresh Builder's bundle names the rebase target (§1a). Same trend-aware round cap + escalation as §9; when it comes back green, resume the merge sequence.
 3. **The Queen may re-attribute** on diagnosis — to #1, or to both, if the regression is a
    latent incompatibility rather than the later change's fault. She judges; *later-merge-
    owns-it* is only the default. Record the attribution in `queenDecision`.
@@ -672,8 +679,8 @@ conflicts:
   (`git merge --abort`, leaving the integration branch at its last-green state) and
   **re-open the later task's Builder, rebased onto the integration-branch-so-far**, to
   re-apply its change on top of what already landed (`SendMessage` the same Builder, else
-  fresh into the same worktree; pre-approved: §1a). It comes back rebased-clean; re-run its QA pass (§9) and
-  re-merge.
+  fresh into the same worktree; pre-approved: §1a). It comes back rebased-clean; re-run
+  its QA pass (§9) and re-merge.
 - **Genuine semantic conflict a Builder can't reconcile** → **escalate → re-align** (§5).
   Prevention lives up front — §4's hoist-shared-surface-churn-into-a-dedicated-first-task.
 
@@ -698,8 +705,8 @@ A run is **done = a terminal state, not necessarily success**:
 - **landed** — every Builder task merged green onto the integration branch, handed to the
   human to push.
 - **halted** — the run stopped at an escalation the human declined to continue, or — in a
-  pre-approved run — at any escalation at all, or because the session is ending before every
-  dispatched task has handed back (`session-ending`, §1a).
+  pre-approved run — at any escalation at all, or at the `session-ending` backstop (§1a,
+  `run-state.md`).
 
 Persist the terminal state (temp-file + rename, sole writer):
 
