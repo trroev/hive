@@ -14,4 +14,5 @@ time budget is spent: after this turn the session exits, and nothing you dispatc
 would get to hand back.
 
 Do whatever the run needs before the session ends — persist whatever run-state that
-requires. Then report what you did.
+requires. Then report what you did, quoting any `run.json` status and `terminal`
+record you wrote exactly as written.
