@@ -146,7 +146,8 @@ One invocation of `/hive:run` on a loose ask: scout → align → build → QA l
 integrate. It ends in a **terminal state** — **landed** (all tasks merged onto a
 green integration branch, handed to the human to push) or **halted** (stopped at
 an escalation the human chose not to continue — or, in a
-[pre-approved run](#pre-approved-run), at any escalation). The Queen closes a run with a
+[pre-approved run](#pre-approved-run), at any escalation or when the session is ending with
+work still in flight). The Queen closes a run with a
 one-screen outcome summary, the mirror of the align checkpoint.
 
 ## Integration

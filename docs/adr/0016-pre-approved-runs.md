@@ -30,3 +30,6 @@ for every run is simpler to read.
 doubt, which only a human can settle); letting a pre-approved run push or open the PR
 it builds for (the push stays the caller's — the one irreversible act); a
 `--pre-approved` run without a brief (nothing was approved — it refuses).
+
+**Update (2026-11-30):** refined by ADR-0017 — a pre-approved run dispatches its bees in
+the foreground and never exits without a `terminal` record (new reason `session-ending`).

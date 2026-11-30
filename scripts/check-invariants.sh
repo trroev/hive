@@ -146,6 +146,14 @@ assert preapproved "$RUN" "the terminal outcome is recorded machine-readably" \
   'run.json.terminal'
 assert preapproved "$RUN" "pre-approved mode still never pushes, merges to trunk, or opens a PR" \
   'never what Hive may do'
+assert preapproved "$RUN" "pre-approved bees are dispatched in the foreground (the turn can't outlive them)" \
+  'run_in_background: false'
+assert preapproved "$RUN" "a pre-approved run never ends its session with a bee still dispatched" \
+  'bee in flight'
+assert preapproved "$RUN" "a pre-approved run closes itself halted (session-ending) before it stops" \
+  'Last act before you stop'
+assert preapproved "reference/run-state.md" "run-state lists the session-ending reason code" \
+  'session-ending'
 
 # ── Roll-up ──────────────────────────────────────────────────────────────────
 echo

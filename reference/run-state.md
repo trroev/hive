@@ -129,14 +129,16 @@ Field notes:
   }
   ```
 
-  `reason` is `landed` for a landed run; for a halted run it is the escalation's
-  **cause**, in either mode: `qa-round-cap` (QA ladder exhausted on a static/growing
+  `reason` is `landed` for a landed run; for a halted run it is why it stopped —
+  an escalation's **cause** (either mode), or `session-ending` (pre-approved): `qa-round-cap` (QA ladder exhausted on a static/growing
   trend) · `task-failed` (a `failed` verdict) · `needs-realign` (a shape change needing
   fresh approval) · `merge-conflict` (unreconcilable) · `branch-diverged` (integration
   branch diverged or rewritten) · `base-gates-red` (an existing branch's opening tip
   fails its gates) · `task-timeout` (a silent/hung task) · `brief-unanswerable` (a
   plan-changing question the brief can't answer) · `out-of-brief-scope` (the work can't
-  be done inside the brief).
+  be done inside the brief) · `session-ending` (the session is ending with tasks still
+  `dispatched` or a fix round in flight; `taskIds` names them — a pre-approved run never
+  exits `in-progress` with `terminal: null`).
 - `profileStamp` — the profile version the decomposition was reasoned against, so
   a resumed Queen (or `status`) can flag profile drift since align.
 - `decomposition` — the aligned [DAG](../CONTEXT.md#decomposition). Per-task
