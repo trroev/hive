@@ -37,10 +37,9 @@ keeps the worktree, so the WIP survives; only the Builder's context is new, whic
 task record and findings in its bundle replace. That route was already ADR-0004's
 fallback; a pre-approved run simply always takes it.
 
-**Alternative kept as a recommendation:** keeping background dispatch and asking
-callers to raise or remove the idle limit. It works within the limit, but leaves the
-run's survival to a caller's environment, so it is advice for callers, not the
-mechanism.
+Keeping background dispatch and asking callers to raise or remove the idle limit
+works within the limit, but leaves the run's survival to a caller's environment, so it
+stays advice for callers, not the mechanism.
 
 **Rejected:** foreground dispatch for interactive runs (a human session has later
 turns, and background keeps the Queen responsive); a detached fleet that survives the

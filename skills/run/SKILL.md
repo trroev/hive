@@ -118,9 +118,10 @@ merge to trunk, never open a PR**. Only the two human gates and escalation chang
     background, so its reply could land after your turn. Dispatch a new `hive:builder`
     whose bundle names the task's **existing worktree** (`location.worktree`), the task
     record, and the findings it must address — plus, for a rebase re-open, the **rebase
-    target** (the integration branch and its current SHA). The Builder works in that
-    worktree, so the WIP survives and only its context is new (`agents/builder.md`); the
-    task keeps its existing `location`.
+    target** (the integration branch and its current SHA), carried on every re-dispatch
+    of that task (a claim widen included) until its rebase succeeds. The Builder works in
+    that worktree, so the WIP survives and only its context is new (`agents/builder.md`;
+    `location` per §7).
   - **A bee that comes back without a handback** (§7) ends the run: close `halted` with
     `task-timeout` (it hit its `maxTurns`) or `task-failed` (an error), naming the task;
     a Scout that dies before any task exists closes with `taskIds: []`. You cannot watch
@@ -468,7 +469,8 @@ dispatch the Guard, persist what it finds, and route the next move.
 
 - `Agent` tool, `subagent_type: "hive:guard"`, **no worktree** (pre-approved: §1a) — the
   Guard is read-only by construction and inspects the Builder's worktree *in place* (it
-  `cd`s into the task's `location.worktree`); it never gets its own. It inherits your session model.
+  `cd`s into the task's `location.worktree`); it never gets its own. It inherits your
+  session model.
 - Point it at its bundle (§6, projected for a Guard): `.hive/profile.json`
   (`gates`, `conventions`, `trunk`); the arch-map slice(s) covering the task's `owns` /
   blast radius; the **task record** — `goal` and, above all, `acceptanceCriteria` (the
@@ -661,7 +663,9 @@ integration branch is **always green**:
    integration-branch-so-far** (`SendMessage` the same Builder if still addressable, else
    fresh into the same `location.worktree`; pre-approved: §1a) so it can see the earlier
    merge's changes. The finding it carries is *"breaks gate X against the integrated
-   tree,"* and a fresh Builder's bundle names the rebase target (§1a). Same trend-aware round cap + escalation as §9; when it comes back green, resume the merge sequence.
+   tree,"* and a fresh Builder's bundle names the rebase target (§1a). Same
+   trend-aware round cap + escalation as §9; when it comes back green, resume the merge
+   sequence.
 3. **The Queen may re-attribute** on diagnosis — to #1, or to both, if the regression is a
    latent incompatibility rather than the later change's fault. She judges; *later-merge-
    owns-it* is only the default. Record the attribution in `queenDecision`.

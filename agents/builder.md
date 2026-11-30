@@ -75,16 +75,17 @@ re-open, not a first build: work **in that worktree**, not the empty one you wer
 started in (leave yours untouched, so it stays clean and is removed for you). Skip
 the reset and the install — the WIP and its dependencies are already there.
 1. If the bundle names a **rebase target** (a rebase re-open after integration),
-   rebase that worktree's branch onto it first; a conflict you cannot resolve inside
-   your claim is `blocked`, naming the conflicting path.
+   rebase that worktree's branch onto it first. A conflict you cannot resolve inside
+   your claim: `git rebase --abort` (the worktree returns to its pre-rebase state),
+   then hand back `blocked`, naming the conflicting path.
 2. Read the task record and the findings you were given, and check `git log` in that
    worktree for what is already built.
 3. Fix exactly what the findings describe, re-run the gates, commit there, and hand
    back with that worktree and branch in **Location**.
 
-If a finding is wrong, say so **with evidence** —
-don't silently ignore it, and don't fix something other than what was reported.
-The worktree is never discarded between rounds.
+If a finding is wrong, say so **with evidence** — don't silently ignore it, and
+don't fix something other than what was reported. The worktree is never discarded
+between rounds.
 
 ## Evidence discipline
 
