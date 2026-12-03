@@ -11,17 +11,14 @@ runs for the map half on a re-run; reach for `resync` directly when only the map
 
 ## 1 · Precondition
 
-Resolve the **hive dir** first, per `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`: no
-`--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; with `--hive-dir <path>`, expand a leading
-`~/`, then **refuse and stop** if it is relative or inside the repo's work tree, naming
-it. The flag wins outright — a repo's own `.hive/` is then ignored. `<hive-dir>` below is
-that absolute path.
+**Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — read it
+and follow it: no `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; a relative or in-repo
+`--hive-dir` is refused (stop, naming it); the flag wins outright. `<hive-dir>` below
+is the resolved absolute path.
 
-Read `<hive-dir>/profile.json`. If there is no profile, this repo was
-never primed — tell the user to run `/hive:init` first and stop (with `--hive-dir`, name
-the hive dir and the exact command, `/hive:init --hive-dir <hive-dir>`; never fall back
-to a `.hive/` in the repo). A profile that doesn't parse or validate, or whose
-`hiveProfileVersion` doesn't match the schema's `const`, halts the same way.
+Read `<hive-dir>/profile.json`. If there is no profile, this repo was never primed —
+tell the user to run `/hive:init` first and stop. A missing, invalid or stale profile
+halts as `hive-dir.md` says, naming the init command it gives for this hive dir.
 
 Show the drift: compare the map header's `generatedAtSha` against `git rev-parse HEAD`.
 If they already match and no big change is known, say the map is fresh and confirm the user

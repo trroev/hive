@@ -14,8 +14,8 @@ of Hive's files. Everything else in a skill names paths **inside** it as
 ## Resolve it
 
 1. **No `--hive-dir` in the invocation** → `<hive-dir>` is
-   `${CLAUDE_PROJECT_DIR}/.hive`. This is the default, and every behaviour is the
-   one Hive has always had: the profile and map are committed, `runs/` is gitignored.
+   `${CLAUDE_PROJECT_DIR}/.hive`. This is the default location Hive has always used:
+   the profile and map are committed, `runs/` is gitignored.
 2. **`--hive-dir <path>` given** → validate, then use it:
    - A path starting with `~/` is expanded to `$HOME/…`. After that it must be
      **absolute** (start with `/`). A relative path → **refuse and stop**, naming the
@@ -27,11 +27,19 @@ of Hive's files. Everything else in a skill names paths **inside** it as
    - **The flag wins outright.** A `.hive/` the repo may also carry is ignored —
      never read, merged, or fallen back to.
 
+## When the profile isn't usable — the one halt rule
+
 Only `/hive:init` creates the dir (`mkdir -p`). `run` and `resync` expect it to exist
-with a valid profile and halt at §0 if it doesn't — naming the hive dir and
-`/hive:init --hive-dir <hive-dir>` — whether the profile is missing, doesn't parse or
-validate, or has a stale `hiveProfileVersion`. `/hive:status` only reads `runs/`: with no
-dir or no runs it reports that nothing is in flight.
+with a valid profile, and **halt at §0** when the profile is missing, doesn't parse or
+validate, or has a stale `hiveProfileVersion`. Every such halt names the command that
+fixes it:
+
+- no flag → `/hive:init`;
+- with `--hive-dir` → the hive dir itself and `/hive:init --hive-dir <hive-dir>`. Never
+  fall back to a `.hive/` in the repo.
+
+`/hive:status` only reads `runs/`: with no dir or no runs it reports that nothing is in
+flight.
 
 ## What the flag changes — nothing is written to or committed in the repo
 

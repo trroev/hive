@@ -25,24 +25,20 @@ run-state, and follow it field-for-field.
 
 ## 0 · Preconditions — is this repo primed?
 
-0. **Resolve the hive dir** per `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — the
-   directory holding this repo's profile, architecture map and run-state. No
-   `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`. With `--hive-dir <path>`: expand a
-   leading `~/`, then **refuse and stop** if the path is relative or lies inside the
-   repo's work tree, naming it. The flag wins outright — a repo's own `.hive/` is then
-   never read. Every `<hive-dir>/…` below is that resolved absolute path.
-1. Read `<hive-dir>/profile.json`. **No profile** → this repo was
-   never primed; tell the user to run `/hive:init` first and stop. Do not invent a
-   profile or dispatch against nothing. With `--hive-dir`, name the hive dir and the
-   exact command — `/hive:init --hive-dir <hive-dir>` — and never fall back to a
-   `.hive/` in the repo. A profile that doesn't parse or validate halts the same way.
+0. **Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — read it
+   and follow it: no `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; a relative or in-repo
+   `--hive-dir` is refused (stop, naming it); the flag wins outright. `<hive-dir>` below
+   is the resolved absolute path.
+1. Read `<hive-dir>/profile.json`. **No profile** → this repo was never primed; tell
+   the user to run `/hive:init` first and stop. Do not invent a profile or dispatch
+   against nothing. A profile that doesn't parse or validate halts the same way, and
+   every halt here names the init command `hive-dir.md` gives for this hive dir.
 2. **Validate `hiveProfileVersion`** against the schema's `const` in
    `${CLAUDE_PLUGIN_ROOT}/reference/profile.schema.json`. On a mismatch (older, or
    absent), **stop and trigger the re-init/migrate prompt**: tell the user the profile
    predates this plugin and to re-run `/hive:init` (which detect-and-diffs / migrates)
-   before running — with `--hive-dir`, name the hive dir and the exact command,
-   `/hive:init --hive-dir <hive-dir>`. A stale profile silently poisons every dispatch — fail loud, don't
-   guess.
+   before running — the same init command as step 1. A stale profile silently
+   poisons every dispatch — fail loud, don't guess.
 3. Read `<hive-dir>/architecture.md` header only for now — you slice
    it per-task at dispatch (§6), not whole. Note its `generatedAtSha`; if it has
    drifted far from HEAD, you may still run, but carry the drift as a known caveat.

@@ -19,12 +19,11 @@ decision, you *say so* in the render; you do not act on it.
 
 ## 0 · Resolve the hive dir
 
-Resolve the **hive dir** the same way every skill does
-(`${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`): no `--hive-dir` →
-`${CLAUDE_PROJECT_DIR}/.hive`; with `--hive-dir <path>`, expand a leading `~/`, then
-**refuse and stop** if it is relative or inside the repo's work tree, naming it.
-`<hive-dir>` below is that absolute path. A missing dir is not an error here — it just
-means nothing is in flight (§1).
+**Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — read it
+and follow it: no `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; a relative or in-repo
+`--hive-dir` is refused (stop, naming it); the flag wins outright. `<hive-dir>` below
+is the resolved absolute path. A missing dir is not an error here — it just means nothing
+is in flight (§1).
 
 ## 1 · Read the schema, then the state
 
@@ -32,8 +31,8 @@ The authoritative field-by-field layout is
 `${CLAUDE_PLUGIN_ROOT}/reference/run-state.md`. Read it first — do not guess field
 names or invent a render the schema doesn't support. Then read the run:
 
-- Runs live in `<hive-dir>/runs/<runId>/`. No `<hive-dir>/runs/`
-  directory (or no hive dir at all), or no run inside it? There is nothing in flight — tell the user
+- Runs live in `<hive-dir>/runs/<runId>/`. No `<hive-dir>/runs/` directory (or no
+  hive dir at all), or no run inside it? There is nothing in flight — tell the user
   plainly and point them at `/hive:run <ask>` to start one. Do not fabricate a
   table.
 - **Which run:** if the user named one, use it. Otherwise pick the most recent by

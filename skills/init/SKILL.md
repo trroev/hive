@@ -19,11 +19,10 @@ Schema and shipped defaults live under `${CLAUDE_PLUGIN_ROOT}/reference/`:
 
 ## 0 · Where, and first or re-run?
 
-Resolve the **hive dir** first, per `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`: no
-`--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; with `--hive-dir <path>`, expand a leading
-`~/`, then **refuse and stop** if it is relative or inside the repo's work tree, naming
-it. The flag wins outright — a repo's own `.hive/` is then ignored. `<hive-dir>` below is
-that absolute path.
+**Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — read it
+and follow it: no `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; a relative or in-repo
+`--hive-dir` is refused (stop, naming it); the flag wins outright. `<hive-dir>` below
+is the resolved absolute path.
 
 **With `--hive-dir`, `init` primes the repo without writing to it:** it writes only into
 `<hive-dir>` (creating it with `mkdir -p` — `init` is the one skill that may), touches
