@@ -175,18 +175,26 @@ assert preapproved "reference/run-state.md" "run-state lists the session-ending 
 # Profile, map and run-state live in the hive dir: <repo>/.hive by default, or a
 # directory outside the repo with --hive-dir (ADR-0018). Bees never see the
 # Queen's flags, so they must read absolute paths from their bundle.
+# The full rule lives once, in reference/hive-dir.md; each skill carries the same
+# short pointer that keeps the essentials (default, refusal, flag wins).
 for skill in skills/run/SKILL.md skills/init/SKILL.md skills/resync/SKILL.md skills/status/SKILL.md; do
-  assert hivedir "$skill" "$(basename "$(dirname "$skill")") resolves the hive dir per reference/hive-dir.md" \
-    'reference/hive-dir.md'
+  assert hivedir "$skill" "$(basename "$(dirname "$skill")") resolves the hive dir by reference/hive-dir.md" \
+    'Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`'
+  assert hivedir "$skill" "$(basename "$(dirname "$skill")") refuses a relative or in-repo --hive-dir" \
+    'a relative or in-repo'
 done
 assert hivedir "reference/hive-dir.md" "a relative --hive-dir is refused" \
   'must be an absolute path'
 assert hivedir "reference/hive-dir.md" "a --hive-dir inside the repo's work tree is refused" \
   'git rev-parse --show-toplevel'
-assert hivedir "$RUN" "a missing profile in the hive dir names /hive:init --hive-dir" \
+assert hivedir "reference/hive-dir.md" "an unusable hive-dir profile halts naming /hive:init --hive-dir" \
   '/hive:init --hive-dir <hive-dir>'
-assert hivedir "$RUN" "the flag wins outright — never fall back to a repo .hive/" \
-  'never fall back'
+assert hivedir "reference/hive-dir.md" "the halt covers a stale hiveProfileVersion, not just a missing profile" \
+  'stale `hiveProfileVersion`'
+assert hivedir "$RUN" "run's version-mismatch halt uses the same init command" \
+  'the same init command as step 1'
+assert hivedir "reference/hive-dir.md" "the flag wins outright — never fall back to a repo .hive/" \
+  'never read, merged, or fallen back to'
 assert hivedir "$RUN" "bundles name hive-dir paths absolutely" \
   '**absolute path**'
 assert hivedir "skills/init/SKILL.md" "init --hive-dir primes without writing to the repo" \
