@@ -1,0 +1,41 @@
+name: release-please
+
+# Keeps a release PR open that bumps the plugin version from the Conventional
+# Commits merged since the last release. Merging that PR is what ships: it tags
+# v<version> and publishes the GitHub release. Claude Code caches the plugin by
+# `version`, so an unbumped change never reaches installs. ADR-0019.
+#
+# It runs as RELEASE_PLEASE_TOKEN, not GITHUB_TOKEN: a PR opened by GITHUB_TOKEN
+# triggers no workflows, so the release PR would never get the required
+# invariant check and could only merge by admin bypass, which ADR-0015 keeps
+# for emergencies.
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# One run at a time, in push order, so two quick merges can't race on the PR.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require the release token
+        env:
+          RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -z "${RELEASE_PLEASE_TOKEN:-}" ]; then
+            echo "::error::RELEASE_PLEASE_TOKEN is not set — add a fine-grained token for trroev/hive (Contents and Pull requests: read and write) as a repo secret."
+            exit 1
+          fi
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

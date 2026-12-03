@@ -23,6 +23,7 @@ design, distilled from the wayfinding effort that produced the plugin.
 | [0016](0016-pre-approved-runs.md) | Pre-approved runs: an approved brief replaces both human gates; escalations end the run |
 | [0017](0017-preapproved-foreground-dispatch.md) | Pre-approved runs dispatch in the foreground and never exit without a terminal record |
 | [0018](0018-hive-dir.md) | The hive dir: profile, map and run-state can live outside the repo (`--hive-dir`) |
+| [0019](0019-automated-releases.md) | Automated releases: release-please opens the release PR, as a scoped token |
 
 New decisions get the next sequential number. Superseding or refining an earlier
 one: note it in a `Status:` line and cross-link (see 0011 → 0005). Correcting or
