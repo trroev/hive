@@ -6,7 +6,7 @@
 # a load-bearing rule can silently regress with a careless edit and nothing
 # catches it. This script asserts that each such rule is still present in the
 # text, grouped by the four lifecycle phases (decompose → dispatch → QA →
-# integrate), plus the cross-cutting pre-approved (unattended) mode. It is the
+# integrate), plus the cross-cutting pre-approved (unattended) mode and the hive dir. It is the
 # layer that runs *today* — zero deps, deterministic, free
 # — alongside the richer `claude plugin eval` suite in evals/ (see evals/README.md).
 #
@@ -48,6 +48,22 @@ assert() {
     printf '  \033[31mFAIL\033[0m [%s] %s\n        %s no longer matches: %s\n' \
       "$phase" "$label" "$file" "$pattern"
     fail=$((fail + 1))
+  fi
+}
+
+# refute PHASE FILE "label" "pattern" — the (extended-regex) pattern must NOT match
+refute() {
+  local phase="$1" file="$2" label="$3" pattern="$4"
+  if [ ! -f "$file" ]; then
+    printf '  \033[31mFAIL\033[0m [%s] %s\n        missing file: %s\n' "$phase" "$label" "$file"
+    fail=$((fail + 1))
+  elif grep -qE -- "$pattern" "$file"; then
+    printf '  \033[31mFAIL\033[0m [%s] %s\n        %s still matches: %s\n' \
+      "$phase" "$label" "$file" "$pattern"
+    fail=$((fail + 1))
+  else
+    printf '  \033[32mok\033[0m   [%s] %s\n' "$phase" "$label"
+    pass=$((pass + 1))
   fi
 }
 
@@ -154,6 +170,35 @@ assert preapproved "$RUN" "a pre-approved run closes itself halted (session-endi
   'Last act before you stop'
 assert preapproved "reference/run-state.md" "run-state lists the session-ending reason code" \
   'session-ending'
+
+# ── HIVE DIR ─────────────────────────────────────────────────────────────────
+# Profile, map and run-state live in the hive dir: <repo>/.hive by default, or a
+# directory outside the repo with --hive-dir (ADR-0018). Bees never see the
+# Queen's flags, so they must read absolute paths from their bundle.
+for skill in skills/run/SKILL.md skills/init/SKILL.md skills/resync/SKILL.md skills/status/SKILL.md; do
+  assert hivedir "$skill" "$(basename "$(dirname "$skill")") resolves the hive dir per reference/hive-dir.md" \
+    'reference/hive-dir.md'
+done
+assert hivedir "reference/hive-dir.md" "a relative --hive-dir is refused" \
+  'must be an absolute path'
+assert hivedir "reference/hive-dir.md" "a --hive-dir inside the repo's work tree is refused" \
+  'git rev-parse --show-toplevel'
+assert hivedir "$RUN" "a missing profile in the hive dir names /hive:init --hive-dir" \
+  '/hive:init --hive-dir <hive-dir>'
+assert hivedir "$RUN" "the flag wins outright — never fall back to a repo .hive/" \
+  'never fall back'
+assert hivedir "$RUN" "bundles name hive-dir paths absolutely" \
+  '**absolute path**'
+assert hivedir "skills/init/SKILL.md" "init --hive-dir primes without writing to the repo" \
+  'primes the repo without writing to it'
+assert hivedir "reference/run-state.md" "the runs/ layout is identical with or without --hive-dir" \
+  'identical either'
+for bee in "$BUILDER" "$GUARD" "$SCOUT"; do
+  assert hivedir "$bee" "$(basename "$bee" .md) reads the absolute paths its bundle names" \
+    'never assume a `.hive/` exists'
+  refute hivedir "$bee" "$(basename "$bee" .md) assumes no .hive/ in its worktree" \
+    '^- `.hive/'
+done
 
 # ── Roll-up ──────────────────────────────────────────────────────────────────
 echo
