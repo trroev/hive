@@ -63,7 +63,12 @@ the Builder's rule 4 cover it), and `git status` is judged from the trace, not r
 
 Grader regex notes, confirmed by probes: `tool_used`'s `tool` is matched literally
 (`Bash|Write` matches nothing), while `input_match` is a full JavaScript regex —
-lookahead included, as the `hivedir-init-*` repo-write guards use. `llm` graders take
+lookahead included, as the `hivedir-init-*` repo-write guards use. Those guards also rely on the
+harness's layout: each run's repo is `<sandbox>/home/cwd` and `$HOME` is
+`<sandbox>/home` (seen in two probe traces — a `pwd`, and an init run's `cd …/home/cwd`).
+The harness picks that directory, so a scaffold can't pin it; if the name ever changes,
+an absolute-path write into the repo slips past them and only `git-status-clean` (the
+trace judge) catches it. `llm` graders take
 `focus: trace` or default to the last message.
 
 `fixtures/primed-repo/` is a tiny primed repo (profile + architecture map + a
