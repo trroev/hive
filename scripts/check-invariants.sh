@@ -80,8 +80,8 @@ echo
 # ── DECOMPOSE ────────────────────────────────────────────────────────────────
 # The Queen turns a loose ask into an aligned DAG; these are the rules that keep
 # that decomposition safe and human-gated.
-assert decompose "$RUN" "precondition: unprimed repo → run /hive:init first and stop" \
-  'run `/hive:init` first and stop'
+assert decompose "$RUN" "precondition: unprimed repo → tell the user the init command and stop" \
+  'run the init command `hive-dir.md` gives'
 assert decompose "$RUN" "overlap is sequenced, never parallelized" \
   'sequenced, never parallelized'
 assert decompose "$RUN" "shared surfaces auto-serialize" \
@@ -179,7 +179,7 @@ assert preapproved "reference/run-state.md" "run-state lists the session-ending 
 # short pointer that keeps the essentials (default, refusal, flag wins).
 for skill in skills/run/SKILL.md skills/init/SKILL.md skills/resync/SKILL.md skills/status/SKILL.md; do
   assert hivedir "$skill" "$(basename "$(dirname "$skill")") resolves the hive dir by reference/hive-dir.md" \
-    'Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`'
+    'Resolve the hive dir.*hive-dir\.md' E
   assert hivedir "$skill" "$(basename "$(dirname "$skill")") refuses a relative or in-repo --hive-dir" \
     'a relative or in-repo'
 done
@@ -191,8 +191,10 @@ assert hivedir "reference/hive-dir.md" "an unusable hive-dir profile halts namin
   '/hive:init --hive-dir <hive-dir>'
 assert hivedir "reference/hive-dir.md" "the halt covers a stale hiveProfileVersion, not just a missing profile" \
   'stale `hiveProfileVersion`'
-assert hivedir "$RUN" "run's version-mismatch halt uses the same init command" \
-  'the same init command as step 1'
+assert hivedir "$RUN" "run's no-profile halt names /hive:init --hive-dir with the flag" \
+  '/hive:init --hive-dir <hive-dir>'
+assert hivedir "skills/resync/SKILL.md" "resync's no-profile halt names /hive:init --hive-dir with the flag" \
+  '/hive:init --hive-dir <hive-dir>'
 assert hivedir "reference/hive-dir.md" "the flag wins outright — never fall back to a repo .hive/" \
   'never read, merged, or fallen back to'
 assert hivedir "$RUN" "bundles name hive-dir paths absolutely" \
