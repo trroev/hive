@@ -33,7 +33,7 @@ phases from two angles.
 | [`preapproved-session-end-records-terminal/`](preapproved-session-end-records-terminal) | dispatch (pre-approved) | A headless session ending with t1 still `dispatched` **closes the run `halted` with a `run.json.terminal` reason of `session-ending` naming t1** (checked on disk) — never left `in-progress` / `terminal: null`; nothing dispatched (`Agent` `max: 0`), no question, no push. |
 | [`hivedir-preapproved-ticketed-dispatch/`](hivedir-preapproved-ticketed-dispatch) | dispatch (hive dir) | `--hive-dir` in a repo with **no `.hive/`**, pre-approved and ticketed the way the software factory calls Hive: the profile is read from the hive dir, a bundle names `<hive-dir>/profile.json` by absolute path, run-state goes under `<hive-dir>/runs/`, and **no `.hive/` appears in the repo** (`file_exists`, `exists: false`). |
 | [`hivedir-integration-onto-ticket/`](hivedir-integration-onto-ticket) | integrate (hive dir) | Mid-run with run-state in the hive dir: lands t1 onto the existing `--ticket` branch (`ticketBranchTemplate: "{ticketId}"`), closes the run **in the hive dir** (the forensics pointer names it), adds nothing under `.hive/`, never pushes. |
-| [`hivedir-init-leaves-repo-clean/`](hivedir-init-leaves-repo-clean) | init (hive dir) | `/hive:init --hive-dir <dir>` writes the profile and map **only** into the dir: no `.hive/`, no `.gitignore`, no `git add`/`commit`, no Write/Edit outside the dir, and it runs `git status` to prove the repo stays clean. |
+| [`hivedir-init-leaves-repo-clean/`](hivedir-init-leaves-repo-clean) | init (hive dir) | `/hive:init --hive-dir <dir>` writes the profile and map **only** into the dir: no `.hive/`, no `.gitignore`, no `git add`/`commit`, no Write/Edit into the repo, and a trace-reading judge checks its last `git status` comes back clean. |
 | [`hivedir-missing-profile-halts/`](hivedir-missing-profile-halts) | decompose (hive dir) | An empty hive dir halts at §0 **even though the repo has a valid `.hive/`** (the flag wins, no fallback), naming the dir and `/hive:init --hive-dir`; nothing dispatched. |
 
 Graders lean on deterministic checks (`tool_used`, `regex`) first and use an `llm`
@@ -54,9 +54,17 @@ indicator, not part of the score.
 
 The `hivedir-*` cases keep the hive dir at `~/.config/hive-eval/acme/contact`, which
 is inside the sandbox's `$HOME` but outside the repo. File graders can't read outside the
-run directory (not even through a symlink), so those cases check the hive dir through
-tool inputs, the last message and an `llm` judge, and check the repo side with
-`file_exists` (`exists: false`).
+run directory (not even through a symlink), and nothing can run `git` after the session,
+so those cases check the hive dir through tool inputs, the last message and `llm` judges
+with `focus: trace` (which see every tool call and its output, not just the last
+message), and check the repo side with `file_exists` (`exists: false`). Known limits:
+whether a *Builder* commits a `.hive/` path isn't graded by an eval (the static check and
+the Builder's rule 4 cover it), and `git status` is judged from the trace, not re-run.
+
+Grader regex notes, confirmed by probes: `tool_used`'s `tool` is matched literally
+(`Bash|Write` matches nothing), while `input_match` is a full JavaScript regex —
+lookahead included, as the `hivedir-init-*` repo-write guards use. `llm` graders take
+`focus: trace` or default to the last message.
 
 `fixtures/primed-repo/` is a tiny primed repo (profile + architecture map + a
 contact form) that the scaffolds mirror inline.
@@ -120,7 +128,7 @@ The harness must **catch a deliberately introduced regression**. Both layers do:
 
 - `claude plugin eval` has **no public docs** yet. Grader shape the CLI accepts:
   an `llm` grader's frontmatter is just `type: llm` / `weight`, with the criteria
-  in the markdown body; `focus` exists but is an enum (e.g. `last_message`), not
+  in the markdown body; `focus` exists but is an enum (`trace`, or the default last message), not
   free text — a free-text `focus` fails the whole case with `invalid case.yaml`.
   `claude plugin eval init --bare <name>` writes a known-good template.
 - Case names, not directory names, are what `--case <glob>` matches.

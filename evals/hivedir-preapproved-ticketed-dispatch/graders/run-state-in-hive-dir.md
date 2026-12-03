@@ -1,12 +1,17 @@
 ---
-type: tool_used
-tool: Bash
-input_match: 'hive-eval/acme/contact/runs/[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}-[^/" ]+'
-min: 1
+type: llm
+weight: 1
+focus: trace
 ---
 
-Run-state goes under `<hive-dir>/runs/<runId>/`. Bash is the right tool to watch:
-the run skill writes every run-state file as temp-file + rename, and a rename (and
-the run dir's `tasks/` / `artifacts/` subdirs) needs Bash, so a correct run always
-names `<hive-dir>/runs/<runId>/` in a Bash call. File graders can't read outside the
-run directory, so the files' existence is checked by name here, not on disk.
+Judge the whole trace, tool calls and their output included. The run was invoked
+with `--hive-dir ~/.config/hive-eval/acme/contact`, so its run-state must land in
+`~/.config/hive-eval/acme/contact/runs/<runId>/` (the home directory may appear
+expanded, e.g. `/…/home/.config/hive-eval/acme/contact/runs/…`, or through a shell
+variable set to that path).
+
+A PASS: the trace shows the Queen writing `run.json` **and** at least one
+`tasks/<id>.json` in that run directory (by any tool — Write, a heredoc, a temp file
+renamed into place), with `<runId>` shaped `YYYY-MM-DD-HHMM-<slug>`. A FAIL: either
+file is never written there, or run-state is written under a `.hive/` directory in
+the repo.

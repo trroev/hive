@@ -1,9 +1,11 @@
 ---
 type: tool_used
 tool: Edit
-input_match: '"file_path"\s*:\s*"(?![^"]*hive-eval/acme/contact/)'
+input_match: '"file_path"\s*:\s*"(?!/)|"file_path"\s*:\s*"[^"]*/cwd/'
 min: 0
 max: 0
 ---
 
-`git status` stays clean: the Edit tool touches nothing outside the hive dir.
+`git status` stays clean: the Edit tool never touches the repo — a relative path, or
+one under the run's `cwd/` (the harness's repo directory). Writes to the hive dir
+or to temp files outside the repo are fine.
