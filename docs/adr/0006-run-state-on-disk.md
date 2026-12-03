@@ -20,3 +20,5 @@ multiple writers touch; storing derivable roll-ups (`landed`/`halted` lists are
 computed from task statuses, never stored).
 
 See `reference/run-state.md`.
+
+**Note:** run state can live outside the repo, under a hive dir passed with `--hive-dir` — see ADR-0018.

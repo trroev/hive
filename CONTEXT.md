@@ -49,14 +49,26 @@ trunk, gates, conventions…), drafts best-guesses for the fuzzy fields
 (sharedSurfaces, generated), and dispatches a Scout survey the Queen writes up as
 the first [architecture map](#architecture-map) — then presents the whole draft
 in **one detect-then-confirm pass**. It is idempotent: re-running on an existing
-`.hive/` re-detects and shows a diff before applying. `resync` is the
+profile re-detects and shows a diff before applying. `resync` is the
 arch-map-only regeneration; `init` ⊇ `resync` (init does profile + map, and calls
 resync for the map half on a re-run). The Scout survey is init's one real token
 cost, paid once and amortized by the refreshed-on-read map thereafter.
 
+## Hive dir
+
+The directory that holds a repo's [project profile](#project-profile),
+[architecture map](#architecture-map) and [run state](#run-state). By default it is
+`<repo>/.hive/`, where the profile and map are committed. A caller can move it
+outside the repo with `--hive-dir <absolute path>` (accepted by `run`, `init`,
+`resync` and `status`); then nothing of Hive's is written to or committed in the
+repo, and the dir is not a git checkout. The Queen resolves it once per skill and
+names absolute paths into it in every dispatch bundle, so no bee assumes a `.hive/`
+in its worktree.
+
 ## Project profile
 
-`.hive/profile.json` (committed) — the answer to re-explaining the project to
+`profile.json` in the [hive dir](#hive-dir) (committed at `.hive/profile.json` by
+default) — the answer to re-explaining the project to
 every cold worker. Holds facts a dispatch needs: `packageManager`, `trunk`,
 `gates` (name→top-level command, orchestrator-agnostic), `codegen`,
 `sharedSurfaces`, `generated`, `protectedPaths`, and `conventions` (a *pointer*
@@ -68,7 +80,8 @@ role — the Queen projects the fields a role needs at dispatch.
 
 ## Architecture map
 
-`.hive/architecture.md` (committed) — a cheap, human-curated orientation to how
+`architecture.md` in the [hive dir](#hive-dir) (committed at `.hive/architecture.md`
+by default) — a cheap, human-curated orientation to how
 the codebase fits together, shipped as a **refreshed-on-read prior**, never a
 source of truth (the code is always the truth). It lets a Scout do *incremental*
 recon — validate and update the one slice it touches — instead of re-deriving
@@ -127,7 +140,7 @@ final text is its return value), shaped as a **fixed markdown envelope**: a
 mandatory skeleton — Task, Outcome, Summary, Location, Gates, Assumptions,
 Unknowns — invariant across every role, with a role-specific payload section
 slotted in. Material the Queen needs to route is inline; bulky raw material
-spills to `.hive/runs/` and is carried as a pointer. Evidence is cited by
+spills to the run's `artifacts/` and is carried as a pointer. Evidence is cited by
 `path:line` (code) or URL + version (external facts); the Unknowns section is
 never silently empty.
 
@@ -186,7 +199,8 @@ Hive push, merge to trunk, or open a PR.
 
 ## Run state
 
-What a [run](#run) writes to `.hive/runs/<runId>/` (gitignored) — the disk-backed
+What a [run](#run) writes to `runs/<runId>/` in the [hive dir](#hive-dir)
+(`.hive/runs/`, gitignored, by default) — the disk-backed
 record that lets a crashed session re-adopt in-flight work and makes a detached
 fleet an additive change later. Directory per run: `run.json` holds the **plan**
 (the aligned decomposition — ids, goals, owns, deps, acceptance criteria,

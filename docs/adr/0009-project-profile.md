@@ -20,3 +20,5 @@ frontmatter defaults suffice); stored per-role profile slices (the Queen project
 the fields a role needs at dispatch instead); a fully silent `init`.
 
 See `reference/profile.schema.json`.
+
+**Note:** the file can live outside the repo, in a hive dir passed with `--hive-dir` — see ADR-0018.
