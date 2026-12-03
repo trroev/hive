@@ -195,6 +195,8 @@ assert hivedir "$RUN" "run's no-profile halt names /hive:init --hive-dir with th
   '/hive:init --hive-dir <hive-dir>'
 assert hivedir "skills/resync/SKILL.md" "resync's no-profile halt names /hive:init --hive-dir with the flag" \
   '/hive:init --hive-dir <hive-dir>'
+assert hivedir "$RUN" "run's stale-version halt names the hive-dir init command, not plain /hive:init" \
+  're-run the init command `hive-dir.md` gives'
 assert hivedir "reference/hive-dir.md" "the flag wins outright — never fall back to a repo .hive/" \
   'never read, merged, or fallen back to'
 assert hivedir "$RUN" "bundles name hive-dir paths absolutely" \
