@@ -40,7 +40,8 @@ run-state, and follow it field-for-field.
    `${CLAUDE_PLUGIN_ROOT}/reference/profile.schema.json`. On a mismatch (older, or
    absent), **stop and trigger the re-init/migrate prompt**: tell the user the profile
    predates this plugin and to re-run `/hive:init` (which detect-and-diffs / migrates)
-   before running. A stale profile silently poisons every dispatch — fail loud, don't
+   before running — with `--hive-dir`, name the hive dir and the exact command,
+   `/hive:init --hive-dir <hive-dir>`. A stale profile silently poisons every dispatch — fail loud, don't
    guess.
 3. Read `<hive-dir>/architecture.md` header only for now — you slice
    it per-task at dispatch (§6), not whole. Note its `generatedAtSha`; if it has

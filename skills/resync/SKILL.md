@@ -20,7 +20,8 @@ that absolute path.
 Read `<hive-dir>/profile.json`. If there is no profile, this repo was
 never primed — tell the user to run `/hive:init` first and stop (with `--hive-dir`, name
 the hive dir and the exact command, `/hive:init --hive-dir <hive-dir>`; never fall back
-to a `.hive/` in the repo).
+to a `.hive/` in the repo). A profile that doesn't parse or validate, or whose
+`hiveProfileVersion` doesn't match the schema's `const`, halts the same way.
 
 Show the drift: compare the map header's `generatedAtSha` against `git rev-parse HEAD`.
 If they already match and no big change is known, say the map is fresh and confirm the user

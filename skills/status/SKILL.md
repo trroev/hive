@@ -13,12 +13,18 @@ mirror the align table (spec §3) and the integration summary (spec §8) so the
 three views read as one.
 
 **You never mutate anything.** You do not dispatch bees, write to `<hive-dir>/runs/`,
-advance a task, or make a Queen decision. Resolve the **hive dir** the same way every
-skill does (`${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`): no `--hive-dir` →
-`${CLAUDE_PROJECT_DIR}/.hive`; with it, expand `~/` and refuse a relative or in-repo
-path. `<hive-dir>` below is that absolute path. You detect and report — deciding is the
+advance a task, or make a Queen decision. You detect and report — deciding is the
 `run` skill's job. If reading the state reveals a dead worker or a pending
 decision, you *say so* in the render; you do not act on it.
+
+## 0 · Resolve the hive dir
+
+Resolve the **hive dir** the same way every skill does
+(`${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`): no `--hive-dir` →
+`${CLAUDE_PROJECT_DIR}/.hive`; with `--hive-dir <path>`, expand a leading `~/`, then
+**refuse and stop** if it is relative or inside the repo's work tree, naming it.
+`<hive-dir>` below is that absolute path. A missing dir is not an error here — it just
+means nothing is in flight (§1).
 
 ## 1 · Read the schema, then the state
 

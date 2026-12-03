@@ -27,8 +27,11 @@ of Hive's files. Everything else in a skill names paths **inside** it as
    - **The flag wins outright.** A `.hive/` the repo may also carry is ignored —
      never read, merged, or fallen back to.
 
-Only `/hive:init` creates the dir (`mkdir -p`). Every other skill expects it to exist
-with a valid profile and halts at §0 if it doesn't.
+Only `/hive:init` creates the dir (`mkdir -p`). `run` and `resync` expect it to exist
+with a valid profile and halt at §0 if it doesn't — naming the hive dir and
+`/hive:init --hive-dir <hive-dir>` — whether the profile is missing, doesn't parse or
+validate, or has a stale `hiveProfileVersion`. `/hive:status` only reads `runs/`: with no
+dir or no runs it reports that nothing is in flight.
 
 ## What the flag changes — nothing is written to or committed in the repo
 

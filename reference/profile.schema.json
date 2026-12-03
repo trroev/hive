@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/trroev/hive/reference/profile.schema.json",
   "title": "Hive project profile",
-  "description": "Per-project cold-start context for the Hive plugin. Written by /hive:init to profile.json in the hive dir — committed at .hive/profile.json by default, or kept outside the repo with --hive-dir (reference/hive-dir.md) — and projected field-by-field onto each bee at dispatch so the same flow runs in any repo. Holds facts a dispatch needs; deliberately omits secrets, the architecture map (its own file, .hive/architecture.md), run-state (.hive/runs/, gitignored), and per-role model defaults (agent frontmatter).",
+  "description": "Per-project cold-start context for the Hive plugin. Written by /hive:init to profile.json in the hive dir — committed at .hive/profile.json by default, or kept outside the repo with --hive-dir (reference/hive-dir.md) — and projected field-by-field onto each bee at dispatch so the same flow runs in any repo. Holds facts a dispatch needs; deliberately omits secrets, the architecture map (its own file, <hive-dir>/architecture.md), run-state (<hive-dir>/runs/, never committed), and per-role model defaults (agent frontmatter).",
   "type": "object",
   "required": ["hiveProfileVersion", "trunk", "gates"],
   "additionalProperties": false,
