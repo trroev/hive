@@ -17,8 +17,9 @@ and follow it: no `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; a relative or 
 is the resolved absolute path.
 
 Read `<hive-dir>/profile.json`. If there is no profile, this repo was never primed —
-tell the user to run `/hive:init` first and stop. A missing, invalid or stale profile
-halts as `hive-dir.md` says, naming the init command it gives for this hive dir.
+tell the user to run the init command `hive-dir.md` gives (`/hive:init`, or with the
+flag the hive dir and `/hive:init --hive-dir <hive-dir>`) and stop. An invalid or stale
+profile halts the same way.
 
 Show the drift: compare the map header's `generatedAtSha` against `git rev-parse HEAD`.
 If they already match and no big change is known, say the map is fresh and confirm the user

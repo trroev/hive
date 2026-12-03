@@ -28,11 +28,12 @@ run-state, and follow it field-for-field.
 0. **Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — read it
    and follow it: no `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; a relative or in-repo
    `--hive-dir` is refused (stop, naming it); the flag wins outright. `<hive-dir>` below
-   is the resolved absolute path.
+   is the resolved absolute path — the dir holding the profile, map and run-state.
 1. Read `<hive-dir>/profile.json`. **No profile** → this repo was never primed; tell
-   the user to run `/hive:init` first and stop. Do not invent a profile or dispatch
-   against nothing. A profile that doesn't parse or validate halts the same way, and
-   every halt here names the init command `hive-dir.md` gives for this hive dir.
+   the user to run the init command `hive-dir.md` gives (`/hive:init`, or with the
+   flag the hive dir and `/hive:init --hive-dir <hive-dir>`) and stop. Do not invent a
+   profile or dispatch against nothing. A profile that doesn't parse or validate halts
+   the same way.
 2. **Validate `hiveProfileVersion`** against the schema's `const` in
    `${CLAUDE_PLUGIN_ROOT}/reference/profile.schema.json`. On a mismatch (older, or
    absent), **stop and trigger the re-init/migrate prompt**: tell the user the profile
