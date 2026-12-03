@@ -95,7 +95,10 @@ instead — never committed, and nothing is written to the repo:
 /hive:run  --hive-dir ~/.config/hive/acme/storefront --pre-approved --brief brief.md --ticket PROJ-42
 ```
 
-The layout under `<hive-dir>/runs/` is the same as `.hive/runs/`. See
+The layout under `<hive-dir>/runs/` is the same as `.hive/runs/`. One thing still
+appears in the repo during a run: Builder worktrees under `.claude/worktrees/` (the
+harness's isolation; never committed). Ignore or exclude `.claude/` if that checkout
+must stay clean. See
 [`reference/hive-dir.md`](reference/hive-dir.md) and
 [ADR-0018](docs/adr/0018-hive-dir.md).
 
