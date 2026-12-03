@@ -14,7 +14,7 @@ back. Nothing a bee does reaches disk except through her.
 ## Where it lives
 
 ```
-.hive/runs/<runId>/
+<hive-dir>/runs/<runId>/
   run.json           the plan   — the aligned decomposition, frozen at align
   brief.md           pre-approved runs only — the caller's approved brief, verbatim
   artifacts/align.md pre-approved runs only — the align table the brief approved
@@ -22,12 +22,17 @@ back. Nothing a bee does reaches disk except through her.
   artifacts/<id>-*.md  overflow — handbacks and findings too bulky to inline
 ```
 
-`.hive/runs/` is **gitignored** (see `.gitignore`). It is per-machine working
-state, not a committed artifact — the profile and architecture map are what get
-committed, run-state is not.
+`<hive-dir>` is the run's [hive dir](hive-dir.md): `<repo>/.hive` by default, or the
+absolute path given with `--hive-dir`. **The layout under `runs/` is identical either
+way** — outside callers (e.g. a software factory reading `<hive-dir>/runs/`) parse it,
+so it is a contract, and `run.json` does not record which hive dir it sits in.
+
+Run-state is per-machine working state, never committed. In the default hive dir
+`.hive/runs/` is **gitignored** (see `.gitignore`) — the profile and architecture map
+are what get committed, run-state is not. Outside the repo there is nothing to ignore.
 
 `<runId>` is `<UTC-date>-<HHMM>-<slug>`, e.g. `2026-08-25-1030-password-reset` —
-sortable, unique per invocation, and the key for `.hive/runs/`. The integration
+sortable, unique per invocation, and the key for `<hive-dir>/runs/`. The integration
 branch is named separately from `profile.integrationBranchTemplate` (git-flow
 default, e.g. `feature/password-reset`) and stored in `run.json.integrationBranch`.
 A ticketed run (`--ticket <id>`) names it from `profile.ticketBranchTemplate`
@@ -86,7 +91,7 @@ frozen record of what was approved (by the human at align, or by a pre-approved 
   },
   "terminal": null,                     // null until the run closes; then set with status (below)
   "startedAt": "2026-08-25T10:30:04Z",  // UTC ISO-8601, Z-suffixed
-  "profileStamp": "a1b9f30",            // .hive/profile.json version/SHA aligned against
+  "profileStamp": "a1b9f30",            // <hive-dir>/profile.json version/SHA aligned against
 
   "decomposition": [
     {
@@ -206,7 +211,7 @@ Timestamps are UTC ISO-8601 with a `Z` suffix. Elapsed and duration are always
 
 ## Atomic writes — the Queen is the sole writer
 
-Workers never touch `.hive/runs/`. A bee's only output is its
+Workers never touch `<hive-dir>/runs/`. A bee's only output is its
 [Handback](../CONTEXT.md#handback) (its final message); the **Queen persists it**.
 This is what makes concurrency safe: with one writer there is no multi-writer
 contention to coordinate, and two bees finishing at the same instant become two

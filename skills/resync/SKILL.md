@@ -1,6 +1,6 @@
 ---
 name: resync
-description: "Regenerate the Hive architecture map (.hive/architecture.md) for the current project and re-stamp it to HEAD. Use when the codebase has drifted enough that the map is stale, or after a big refactor or merge. The arch-map-only half of /hive:init."
+description: "Regenerate the Hive architecture map (.hive/architecture.md, or the one in --hive-dir) for the current project and re-stamp it to HEAD. Use when the codebase has drifted enough that the map is stale, or after a big refactor or merge. The arch-map-only half of /hive:init."
 ---
 
 # hive:resync
@@ -11,8 +11,16 @@ runs for the map half on a re-run; reach for `resync` directly when only the map
 
 ## 1 · Precondition
 
-Read `${CLAUDE_PROJECT_DIR}/.hive/profile.json`. If there is no profile, this repo was
-never primed — tell the user to run `/hive:init` first and stop.
+Resolve the **hive dir** first, per `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md`: no
+`--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; with `--hive-dir <path>`, expand a leading
+`~/`, then **refuse and stop** if it is relative or inside the repo's work tree, naming
+it. The flag wins outright — a repo's own `.hive/` is then ignored. `<hive-dir>` below is
+that absolute path.
+
+Read `<hive-dir>/profile.json`. If there is no profile, this repo was
+never primed — tell the user to run `/hive:init` first and stop (with `--hive-dir`, name
+the hive dir and the exact command, `/hive:init --hive-dir <hive-dir>`; never fall back
+to a `.hive/` in the repo).
 
 Show the drift: compare the map header's `generatedAtSha` against `git rev-parse HEAD`.
 If they already match and no big change is known, say the map is fresh and confirm the user
@@ -20,7 +28,7 @@ still wants to regenerate before spending the survey.
 
 ## 2 · Survey → write
 
-Regenerate `.hive/architecture.md` the same way `init` first generated it: a Scout survey
+Regenerate `<hive-dir>/architecture.md` the same way `init` first generated it: a Scout survey
 the Queen writes up, using `${CLAUDE_PLUGIN_ROOT}/reference/architecture.template.md` — a
 slice TOC (path-globs → per-subsystem slices) plus the commit-SHA stamp.
 
@@ -46,6 +54,7 @@ the map nor its stamp.
 
 ## 4 · Done
 
-Summarize what changed in the map (which slices moved) and offer to commit
-`.hive/architecture.md`. `.hive/architecture.md` is committed and lands like any other
-change — do not commit without the user's ok, and never push.
+Summarize what changed in the map (which slices moved). **No `--hive-dir`:** offer to
+commit `.hive/architecture.md` — it is committed and lands like any other change; do not
+commit without the user's ok, and never push. **With `--hive-dir`:** the map lives
+outside the repo and is never committed — offer no commit; the repo stays untouched.

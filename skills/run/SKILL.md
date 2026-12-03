@@ -1,6 +1,6 @@
 ---
 name: run
-description: "Run a loose ask through the hive: the Queen scouts the repo, proposes a decomposition, aligns it with you at a one-screen checkpoint, then dispatches worker bees — Builders in isolated worktrees — throttled under a concurrency cap, writing all state to .hive/runs/. Can also run unattended from a brief approved elsewhere (pre-approved mode). Use for 'hive:run <ask>', 'run this through the hive', 'build X with the bees', or handing the Queen a feature/fix to decompose and dispatch. The Queen orchestrates; she never writes code."
+description: "Run a loose ask through the hive: the Queen scouts the repo, proposes a decomposition, aligns it with you at a one-screen checkpoint, then dispatches worker bees — Builders in isolated worktrees — throttled under a concurrency cap, writing all state to the hive dir's runs/ (.hive/runs/ by default; --hive-dir keeps it outside the repo). Can also run unattended from a brief approved elsewhere (pre-approved mode). Use for 'hive:run <ask>', 'run this through the hive', 'build X with the bees', or handing the Queen a feature/fix to decompose and dispatch. The Queen orchestrates; she never writes code."
 ---
 
 # hive:run
@@ -25,24 +25,37 @@ run-state, and follow it field-for-field.
 
 ## 0 · Preconditions — is this repo primed?
 
-1. Read `${CLAUDE_PROJECT_DIR}/.hive/profile.json`. **No profile** → this repo was
+0. **Resolve the hive dir** per `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — the
+   directory holding this repo's profile, architecture map and run-state. No
+   `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`. With `--hive-dir <path>`: expand a
+   leading `~/`, then **refuse and stop** if the path is relative or lies inside the
+   repo's work tree, naming it. The flag wins outright — a repo's own `.hive/` is then
+   never read. Every `<hive-dir>/…` below is that resolved absolute path.
+1. Read `<hive-dir>/profile.json`. **No profile** → this repo was
    never primed; tell the user to run `/hive:init` first and stop. Do not invent a
-   profile or dispatch against nothing.
+   profile or dispatch against nothing. With `--hive-dir`, name the hive dir and the
+   exact command — `/hive:init --hive-dir <hive-dir>` — and never fall back to a
+   `.hive/` in the repo. A profile that doesn't parse or validate halts the same way.
 2. **Validate `hiveProfileVersion`** against the schema's `const` in
    `${CLAUDE_PLUGIN_ROOT}/reference/profile.schema.json`. On a mismatch (older, or
    absent), **stop and trigger the re-init/migrate prompt**: tell the user the profile
    predates this plugin and to re-run `/hive:init` (which detect-and-diffs / migrates)
    before running. A stale profile silently poisons every dispatch — fail loud, don't
    guess.
-3. Read `${CLAUDE_PROJECT_DIR}/.hive/architecture.md` header only for now — you slice
+3. Read `<hive-dir>/architecture.md` header only for now — you slice
    it per-task at dispatch (§6), not whole. Note its `generatedAtSha`; if it has
    drifted far from HEAD, you may still run, but carry the drift as a known caveat.
-4. Confirm `.hive/runs/` is gitignored (it is, per `.gitignore`) — run-state is
-   per-machine working state, never committed.
+4. **No `--hive-dir`:** confirm `.hive/runs/` is gitignored (it is, per `.gitignore`) —
+   run-state is per-machine working state, never committed. **With `--hive-dir`:** skip
+   this check — run-state lives outside the repo, which needs no `.gitignore` entry, and
+   nothing in this run creates, stages or commits a path under `.hive/`.
 
 ## 1 · Parse the ask and the run flags
 
 - The **ask** is the loose prose the human handed you. Keep it verbatim for `run.json`.
+- **Hive dir:** `--hive-dir <path>` was resolved at §0 — it is a location, not part of
+  the ask. It changes where Hive's files live, never how the run behaves, in every mode
+  (interactive, ticketed, pre-approved).
 - **Cap override:** the invocation may carry a per-run flag (`--max-builders N` /
   `--cap N`). If present it overrides `profile.maxConcurrentBuilders` **for this run
   only**; else use the profile value; else the default **3**. This is a scheduling
@@ -147,8 +160,10 @@ construction and maps the work; it never does it.
   §1a). The Scout
   inherits your session model (its frontmatter is `model: inherit`).
 - **Point it at its context bundle** (it reads its own — you name the pointers): the
-  loose ask; `.hive/profile.json`; and the `.hive/architecture.md` **table of contents**
-  so it loads only the slices the ask touches. Do not paste file bodies — name paths.
+  loose ask; `<hive-dir>/profile.json`; and the `<hive-dir>/architecture.md` **table of
+  contents** so it loads only the slices the ask touches. Do not paste file bodies — name
+  paths, always **absolute** (bees never see your flags, so `<hive-dir>` written out in
+  full, never a bare `.hive/`).
 - The Scout hands back the recon payload defined in `agents/scout.md`: **breakdown ·
   reuse map · blast radius (codegen / migrations / shared-surfaces flagged) · risks ·
   proposed decomposition (draft tasks + candidate write-claims + deps) · hard
@@ -288,14 +303,14 @@ The decomposition is living, but a **shape change re-triggers alignment**. The t
 Only after approval, create the run and write the plan. Follow `run-state.md` exactly:
 
 - **runId** = `<UTC-date>-<HHMM>-<slug>` (e.g. `2026-08-25-1030-password-reset`) —
-  sortable, unique per invocation, the key for `.hive/runs/`. Get the time
+  sortable, unique per invocation, the key for `<hive-dir>/runs/`. Get the time
   from the system; slug from the ask.
 - **integrationBranch** = fill `profile.integrationBranchTemplate` (default
   `"{type}/{slug}"`). `{type}` is the git-flow class you infer from the ask —
   `feature` for new capability, `fix`/`hotfix` for a defect, `chore` for
   maintenance; `{slug}` is the ask kebab-cased. So `feature/contact-phone-field`,
   `hotfix/payment-crash`. If that branch already exists, append `-2`, `-3`, … The
-  runId keys `.hive/runs/`; the branch no longer carries it, and `run.json`
+  runId keys `<hive-dir>/runs/`; the branch no longer carries it, and `run.json`
   records the link.
 - **Ticketed run (`--ticket <id>`, §1)** — fill `profile.ticketBranchTemplate` instead
   (default `"{type}/{ticketId}-{slug}"`), with `{ticketId}` the ID as given (case kept;
@@ -312,9 +327,10 @@ Only after approval, create the run and write the plan. Follow `run-state.md` ex
   - **No ticket branch yet → branch from trunk**: `integrationBase.mode: "new"`, `ref` =
     `profile.trunk`, `sha` = trunk's tip — exactly today's behaviour.
   Unticketed runs record `integrationBase` too (`mode: "new"` off trunk).
-- Create `${CLAUDE_PROJECT_DIR}/.hive/runs/<runId>/` with `tasks/` and `artifacts/`
-  subdirs. In a **pre-approved run** (§1a), copy the brief verbatim to
-  `.hive/runs/<runId>/brief.md` — the approved decomposition input, kept with the run even
+- Create `<hive-dir>/runs/<runId>/` with `tasks/` and `artifacts/`
+  subdirs — the same layout with or without `--hive-dir` (outside callers parse it). In
+  a **pre-approved run** (§1a), copy the brief verbatim to
+  `<hive-dir>/runs/<runId>/brief.md` — the approved decomposition input, kept with the run even
   if the caller's file later changes.
 - Write `run.json` with: `runId`, `ask` (verbatim), `status: "in-progress"`,
   `integrationBranch` (the git-flow name derived above), `ticketId` (only on a ticketed
@@ -330,7 +346,7 @@ Only after approval, create the run and write the plan. Follow `run-state.md` ex
 **Write atomically — you are the sole writer.** Write to a temp file in the *same
 directory* (`.run.json.tmp`), then `rename()` over the destination, so a reader never
 sees a torn file. Every run-state write in this skill uses temp-file + rename. Workers
-never touch `.hive/runs/` — a bee returns a handback (its final message), and **you**
+never touch `<hive-dir>/runs/` — a bee returns a handback (its final message), and **you**
 persist it.
 
 ### Seed each task's live state
@@ -360,12 +376,14 @@ each task assemble:
 - **Profile projection** — the fields that role needs (a Builder needs
   `packageManager`, `gates`, `codegen`, `sharedSurfaces`, `generated`, `protectedPaths`,
   `trunk`, `conventions`; a Guard needs `gates`, `conventions`, `trunk`). Point at
-  `.hive/profile.json` — the bees know how to read it.
+  `<hive-dir>/profile.json` by its **absolute path** — the bees know how to read it, but
+  they never see your flags and never assume a `.hive/` in their worktree.
 - **Doc pointers** — `profile.conventions` (a pointer to `CLAUDE.md` / docs, never a
   restatement).
 - **Architecture-map slices** — map the task's `owns` / blast-radius globs **through the
   arch-map table of contents** to the slice id(s) that cover them, and name *those
-  slices* (not the whole file). This is the whole point of the slice-addressable ToC.
+  slices* (not the whole file) together with the map's absolute path,
+  `<hive-dir>/architecture.md`. This is the whole point of the slice-addressable ToC.
 - **The task record** — the task's `run.json` entry (`goal`, `owns`,
   `acceptanceCriteria`) and its `tasks/<id>.json` path.
 
@@ -471,7 +489,7 @@ dispatch the Guard, persist what it finds, and route the next move.
   Guard is read-only by construction and inspects the Builder's worktree *in place* (it
   `cd`s into the task's `location.worktree`); it never gets its own. It inherits your
   session model.
-- Point it at its bundle (§6, projected for a Guard): `.hive/profile.json`
+- Point it at its bundle (§6, projected for a Guard): `<hive-dir>/profile.json`
   (`gates`, `conventions`, `trunk`); the arch-map slice(s) covering the task's `owns` /
   blast radius; the **task record** — `goal` and, above all, `acceptanceCriteria` (the
   spine it checks against); and the task's `location.worktree`. For a
@@ -743,16 +761,17 @@ t3  reset email template     clean      landed
 
 Final gates (integrated tree):  lint pass · typ pass · test pass
 Conflicts:      t3 ↔ t1 on src/email/index.ts → t3 re-opened rebased, re-merged clean
-Deferred:       2 nits (t2), 1 out-of-boundary → backlog   [.hive/runs/<runId>/]
+Deferred:       2 nits (t2), 1 out-of-boundary → backlog   [<hive-dir>/runs/<runId>/]
 Still open:     none
-Forensics:      .hive/runs/2026-08-25-1030-password-reset/
+Forensics:      <hive-dir>/runs/2026-08-25-1030-password-reset/
 ```
 
 Include every row: **outcome** (landed / halted) · **your next action** (the branch name;
 the push is yours) · **per-task roll-up** (task → Guard verdict → landed or why not) ·
 **final gates on the integrated tree** · **conflicts + how resolved** · **deferred
 out-of-boundary / advisory findings** (§9's `deferredFindings`) and where they went ·
-**still-open items** · a **forensics pointer to `.hive/runs/<runId>/`**. It renders from
+**still-open items** · a **forensics pointer to `<hive-dir>/runs/<runId>/`**, written as
+the absolute path. It renders from
 run-state — nothing here is stored as prose.
 
 ### Cleanup + forensics
@@ -764,7 +783,7 @@ run-state — nothing here is stored as prose.
   commits under the integration branch; do not delete them.
 - **Failed / dirty worktrees preserved** for inspection — a `failed` task's worktree stays
   on disk (isolation preserves dirty ones), so the human can see what went wrong.
-- **Run-state kept.** `.hive/runs/<runId>/` is the forensic record (gitignored); it is
+- **Run-state kept.** `<hive-dir>/runs/<runId>/` is the forensic record (never committed); it is
   **not** cleaned up — it is the durable memory of the run. A prune affordance is surfaced
   later via `status`, not here.
 
@@ -775,9 +794,12 @@ run-state — nothing here is stored as prose.
   only inside a Builder, only in an isolated worktree.
 - **Never dispatch before align.** The one-screen checkpoint gates all dispatch; a
   shape change returns to it.
-- **Sole writer, atomic writes.** Only you touch `.hive/runs/`, always temp-file +
+- **Sole writer, atomic writes.** Only you touch `<hive-dir>/runs/`, always temp-file +
   rename. Plan fields only in `run.json`, live fields only in `tasks/<id>.json`, no
   field in both.
+- **The hive dir is resolved once (§0) and named absolutely.** With `--hive-dir`, the
+  profile, map and run-state live only there: never fall back to a repo `.hive/`, and
+  never create, stage or commit a path under `.hive/` in the repo.
 - **Never exceed the cap.** No 21st-agent error — self-throttle via the ready-queue.
 - **Pre-approved changes who approves, never what Hive may do.** A pre-approved run (§1a)
   skips the two human gates on the strength of the brief and ends at any escalation with

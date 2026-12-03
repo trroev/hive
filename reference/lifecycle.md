@@ -58,7 +58,7 @@ re-opens the later Builder, rebased.
 
 ## State lives on disk
 
-Every move is persisted to `.hive/runs/<runId>/` (gitignored) per
+Every move is persisted to `<hive-dir>/runs/<runId>/` (never committed; `.hive/runs/` by default — see [`hive-dir.md`](hive-dir.md)) per
 [`run-state.md`](run-state.md): `run.json` holds the frozen plan, `tasks/<id>.json`
 each task's live state. The **Queen is the sole writer** (workers return handbacks;
 she persists). This is what lets a crashed session re-adopt in-flight work — persisted

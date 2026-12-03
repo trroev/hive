@@ -8,7 +8,7 @@ Terms are fixed in [`CONTEXT.md`](../CONTEXT.md#handback).
 A subagent's final text is its return value, so the handback is not a file the bee
 writes — it is the last thing it says, shaped as a **fixed markdown envelope**.
 Material the Queen needs to route is inline; bulky raw material spills to
-`.hive/runs/<runId>/artifacts/` and is carried as a **pointer**, never pasted.
+`<hive-dir>/runs/<runId>/artifacts/` and is carried as a **pointer**, never pasted.
 
 ## The envelope — invariant across every role
 
