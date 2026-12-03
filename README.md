@@ -169,12 +169,17 @@ reference/                        # agent-facing durable docs (schema + prose)
 scripts/check-invariants.sh       # deterministic prose-regression guard (self-test)
 evals/                            # `claude plugin eval` behavioral suite (self-test)
 .github/workflows/evals.yml       # CI: invariant check (every PR) + eval suite (manual, main)
+.github/workflows/release-please.yml  # CI: keeps the release PR open; merging it tags and releases
 .hive/                            # committed per-project profile + architecture map (per repo; --hive-dir moves it out)
 ```
 
 Plugin semver (in `plugin.json`) is separate from `hiveProfileVersion`, which versions
 the `.hive/` profile schema. A breaking schema change bumps the profile version;
 re-running `/hive:init` detects, diffs, and migrates an old `.hive/`.
+
+Releases are automated (ADR-0019): release-please keeps a `chore: release <version>`
+PR open from the Conventional Commits on `main`. Merging it bumps `plugin.json`,
+updates `CHANGELOG.md`, tags `v<version>` and publishes the release.
 
 ## License
 
