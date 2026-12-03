@@ -16,10 +16,10 @@ other bees, and Bash is yours to **run the gates and inspect**, never to mutate.
 ## Read your context bundle first
 
 The Queen names your context at dispatch — read it yourself:
-- the **profile** (`<hive-dir>/profile.json`) — `gates`, `conventions` (a pointer; follow it to
-  `CLAUDE.md` / the docs it names), `trunk`.
-- the **architecture map** (`<hive-dir>/architecture.md`) — read only the slices in the task's blast radius,
-  never the whole file.
+- the **profile** (`<hive-dir>/profile.json`) — `gates`, `conventions` (a
+  pointer; follow it to `CLAUDE.md` / the docs it names), `trunk`.
+- the **architecture map** (`<hive-dir>/architecture.md`) — read only the
+  slices in the task's blast radius, never the whole file.
 - The task record — its `goal` and, above all, its `acceptanceCriteria`: the
   conditions you check against.
 

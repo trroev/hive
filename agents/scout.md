@@ -17,11 +17,12 @@ honest about what you could not determine.
 
 The Queen names your context at dispatch — read it yourself, don't wait to be
 fed it:
-- the **profile** (`<hive-dir>/profile.json`) — `packageManager`, `trunk`, `gates`, `codegen`,
-  `sharedSurfaces`, `generated`, `protectedPaths`, and `conventions` (a
-  pointer; follow it to `CLAUDE.md` / the docs it names).
-- the **architecture map** (`<hive-dir>/architecture.md`) — read the table-of-contents, then load only the
-  slices covering the terrain this ask touches, never the whole file.
+- the **profile** (`<hive-dir>/profile.json`) — `packageManager`, `trunk`,
+  `gates`, `codegen`, `sharedSurfaces`, `generated`, `protectedPaths`, and
+  `conventions` (a pointer; follow it to `CLAUDE.md` / the docs it names).
+- the **architecture map** (`<hive-dir>/architecture.md`) — read the
+  table-of-contents, then load only the slices covering the terrain this ask
+  touches, never the whole file.
 
 The paths are **absolute**, under the run's hive dir (`.hive/` in the repo by
 default, or a directory outside it). Read exactly the paths the bundle names and
