@@ -19,3 +19,5 @@ defensible and simpler, but pays full recon every time; revisit if the map prove
 to rot faster than it helps.
 
 See `reference/lifecycle.md`.
+
+**Note:** the file can live outside the repo, in a hive dir passed with `--hive-dir` — see ADR-0018.

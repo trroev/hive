@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: "Hive dir: init primes the hive dir and leaves the repo untouched"
+context:
+  scaffold_script: "scaffold.sh"

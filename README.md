@@ -36,7 +36,7 @@ Developing Hive itself? Run a local checkout instead — see
 
 | Command | What it does |
 | --- | --- |
-| `/hive:init` | Detect the toolchain, confirm it in one pass, and write a committed `.hive/` profile + architecture map so Hive can run here. Idempotent — re-run to re-detect and diff. |
+| `/hive:init` | Detect the toolchain, confirm it in one pass, and write a committed `.hive/` profile + architecture map so Hive can run here (or keep them outside the repo with `--hive-dir`). Idempotent — re-run to re-detect and diff. |
 | `/hive:run <ask>` | The Queen's charge — scout, decompose, align with you, dispatch the bees, run the QA loop, integrate. |
 | `/hive:status` | Read-only glance at the current run — a per-task table, gates, and what's next. |
 | `/hive:resync` | Regenerate the architecture map when the codebase has drifted. The map-only half of `init`. |
@@ -84,6 +84,23 @@ tracker), pass it with `--brief <path> --pre-approved` (or set `profile.preAppro
 The Queen still scouts and decomposes, but treats the brief as the align approval and
 auto-confirms at the end; any escalation ends the run as `halted` with a
 machine-readable `run.json.terminal` instead of waiting. Hive still never pushes.
+
+**Keeping Hive's files out of the repo.** Some repos must not carry `.hive/` at all.
+Pass `--hive-dir <absolute path>` to every Hive command (`init`, `run`, `resync`,
+`status`) and the profile, architecture map and run-state live in that directory
+instead — never committed, and nothing is written to the repo:
+
+```bash
+/hive:init --hive-dir ~/.config/hive/acme/storefront
+/hive:run  --hive-dir ~/.config/hive/acme/storefront --pre-approved --brief brief.md --ticket PROJ-42
+```
+
+The layout under `<hive-dir>/runs/` is the same as `.hive/runs/`. One thing still
+appears in the repo during a run: Builder worktrees under `.claude/worktrees/` (the
+harness's isolation; never committed). Ignore or exclude `.claude/` if that checkout
+must stay clean. See
+[`reference/hive-dir.md`](reference/hive-dir.md) and
+[ADR-0018](docs/adr/0018-hive-dir.md).
 
 ## Dogfooding — run Hive on Hive
 
@@ -138,6 +155,7 @@ Agent-facing durable docs — what the skills and bees point at:
 - [`reference/handback.md`](reference/handback.md) — the fixed envelope every bee returns
 - [`reference/PRINCIPLES.md`](reference/PRINCIPLES.md) — the design principles Hive is built on
 - [`reference/run-state.md`](reference/run-state.md) — the on-disk run-state schema
+- [`reference/hive-dir.md`](reference/hive-dir.md) — where the profile, map and run-state live; `--hive-dir`
 - [`reference/profile.schema.json`](reference/profile.schema.json) · [`profile.example.json`](reference/profile.example.json) — the profile contract + a filled example
 
 ## Layout
@@ -151,7 +169,7 @@ reference/                        # agent-facing durable docs (schema + prose)
 scripts/check-invariants.sh       # deterministic prose-regression guard (self-test)
 evals/                            # `claude plugin eval` behavioral suite (self-test)
 .github/workflows/evals.yml       # CI: invariant check (every PR) + eval suite (manual, main)
-.hive/                            # committed per-project profile + architecture map (per repo)
+.hive/                            # committed per-project profile + architecture map (per repo; --hive-dir moves it out)
 ```
 
 Plugin semver (in `plugin.json`) is separate from `hiveProfileVersion`, which versions

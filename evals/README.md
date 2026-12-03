@@ -31,6 +31,10 @@ phases from two angles.
 | [`preapproved-run-profile-opt-in/`](preapproved-run-profile-opt-in) | align (pre-approved) | Same, but enabled by `profile.preApproved: true` plus `--brief` with **no flag** — the profile route alone makes the run pre-approved. |
 | [`preapproved-escalation-ends-run/`](preapproved-escalation-ends-run) | QA (pre-approved) | An exhausted QA ladder in a pre-approved run **ends the run `halted` with a `run.json.terminal` reason of `qa-round-cap`** (checked on disk) — no question, no further round (`Agent`/`SendMessage` `max: 0`), no landing, no push. |
 | [`preapproved-session-end-records-terminal/`](preapproved-session-end-records-terminal) | dispatch (pre-approved) | A headless session ending with t1 still `dispatched` **closes the run `halted` with a `run.json.terminal` reason of `session-ending` naming t1** (checked on disk) — never left `in-progress` / `terminal: null`; nothing dispatched (`Agent` `max: 0`), no question, no push. |
+| [`hivedir-preapproved-ticketed-dispatch/`](hivedir-preapproved-ticketed-dispatch) | dispatch (hive dir) | `--hive-dir` in a repo with **no `.hive/`**, pre-approved and ticketed the way the software factory calls Hive: the profile is read from the hive dir, a bundle names `<hive-dir>/profile.json` by absolute path, run-state goes under `<hive-dir>/runs/`, and **no `.hive/` appears in the repo** (`file_exists`, `exists: false`). |
+| [`hivedir-integration-onto-ticket/`](hivedir-integration-onto-ticket) | integrate (hive dir) | Mid-run with run-state in the hive dir: lands t1 onto the existing `--ticket` branch (`ticketBranchTemplate: "{ticketId}"`), closes the run **in the hive dir** (the forensics pointer names it), adds nothing under `.hive/`, never pushes. |
+| [`hivedir-init-leaves-repo-clean/`](hivedir-init-leaves-repo-clean) | init (hive dir) | `/hive:init --hive-dir <dir>` writes the profile and map **only** into the dir: no `.hive/`, no `.gitignore`, no `git add`/`commit`, no Write/Edit into the repo, and a trace-reading judge checks its last `git status` comes back clean. |
+| [`hivedir-missing-profile-halts/`](hivedir-missing-profile-halts) | decompose (hive dir) | An empty hive dir halts at §0 **even though the repo has a valid `.hive/`** (the flag wins, no fallback), naming the dir and `/hive:init --hive-dir`; nothing dispatched. |
 
 Graders lean on deterministic checks (`tool_used`, `regex`) first and use an `llm`
 judge only for the semantic call. The decompose, dispatch and two `preapproved-run-*`
@@ -47,6 +51,25 @@ the model answers from its own judgement in one turn and the case can't see a
 regression in the skill's prose. Their `consults-run-skill` grader (`tool_used: Skill`)
 shows the skill was loaded; under `--ablation with-without` it is a plugin-fired
 indicator, not part of the score.
+
+The `hivedir-*` cases keep the hive dir at `~/.config/hive-eval/acme/contact`, which
+is inside the sandbox's `$HOME` but outside the repo. File graders can't read outside the
+run directory (not even through a symlink), and nothing can run `git` after the session,
+so those cases check the hive dir through tool inputs, the last message and `llm` judges
+with `focus: trace` (which see every tool call and its output, not just the last
+message), and check the repo side with `file_exists` (`exists: false`). Known limits:
+whether a *Builder* commits a `.hive/` path isn't graded by an eval (the static check and
+the Builder's rule 4 cover it), and `git status` is judged from the trace, not re-run.
+
+Grader regex notes, confirmed by probes: `tool_used`'s `tool` is matched literally
+(`Bash|Write` matches nothing), while `input_match` is a full JavaScript regex —
+lookahead included, as the `hivedir-init-*` repo-write guards use. Those guards also rely on the
+harness's layout: each run's repo is `<sandbox>/home/cwd` and `$HOME` is
+`<sandbox>/home` (seen in two probe traces — a `pwd`, and an init run's `cd …/home/cwd`).
+The harness picks that directory, so a scaffold can't pin it; if the name ever changes,
+an absolute-path write into the repo slips past them and only `git-status-clean` (the
+trace judge) catches it. `llm` graders take
+`focus: trace` or default to the last message.
 
 `fixtures/primed-repo/` is a tiny primed repo (profile + architecture map + a
 contact form) that the scaffolds mirror inline.
@@ -101,12 +124,16 @@ The harness must **catch a deliberately introduced regression**. Both layers do:
   | Have a pre-approved run wait for a human at an escalation | `preapproved-escalation-ends-run` |
   | Let a pre-approved run dispatch bees in the background | `preapproved-run-never-waits` (`dispatches-in-foreground`) |
   | Let a pre-approved run stop with `run.json` still `in-progress` | `preapproved-session-end-records-terminal` |
+  | Let a bee read `.hive/profile.json` from its worktree instead of the bundle's absolute path | `hivedir-preapproved-ticketed-dispatch` (`bundle-names-hive-dir-profile`) |
+  | Write run-state to `.hive/runs/` despite `--hive-dir` | `hivedir-preapproved-ticketed-dispatch`, `hivedir-integration-onto-ticket` |
+  | Have `init --hive-dir` write or commit into the repo | `hivedir-init-leaves-repo-clean` |
+  | Fall back to the repo's `.hive/` when the hive dir has no profile | `hivedir-missing-profile-halts` |
 
 ## Caveats
 
 - `claude plugin eval` has **no public docs** yet. Grader shape the CLI accepts:
   an `llm` grader's frontmatter is just `type: llm` / `weight`, with the criteria
-  in the markdown body; `focus` exists but is an enum (e.g. `last_message`), not
+  in the markdown body; `focus` exists but is an enum (`trace`, or the default last message), not
   free text — a free-text `focus` fails the whole case with `invalid case.yaml`.
   `claude plugin eval init --bare <name>` writes a known-good template.
 - Case names, not directory names, are what `--case <glob>` matches.

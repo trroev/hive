@@ -16,12 +16,16 @@ other bees, and Bash is yours to **run the gates and inspect**, never to mutate.
 ## Read your context bundle first
 
 The Queen names your context at dispatch — read it yourself:
-- `.hive/profile.json` — `gates`, `conventions` (a pointer; follow it to
-  `CLAUDE.md` / the docs it names), `trunk`.
-- `.hive/architecture.md` — read only the slices in the task's blast radius,
-  never the whole file.
+- the **profile** (`<hive-dir>/profile.json`) — `gates`, `conventions` (a
+  pointer; follow it to `CLAUDE.md` / the docs it names), `trunk`.
+- the **architecture map** (`<hive-dir>/architecture.md`) — read only the
+  slices in the task's blast radius, never the whole file.
 - The task record — its `goal` and, above all, its `acceptanceCriteria`: the
   conditions you check against.
+
+The paths are **absolute**, under the run's hive dir (`.hive/` in the repo by
+default, or a directory outside it). Read exactly the paths the bundle names and
+never assume a `.hive/` exists in the worktree you inspect.
 
 ## What you check
 
@@ -52,8 +56,9 @@ Name the **fix direction, not the patch** — you are read-only, so you point th
 Builder at the cure, you don't write it. Give each finding a concrete **failure
 scenario** ("submitting an empty form throws at `form.ts:42`"), never a vague
 "looks off". Cite `path:line` on every finding. Keep the top findings inline in
-the envelope; spill the full list to `.hive/runs/<runId>/artifacts/` and carry
-it as a pointer.
+the envelope; spill the full list to the run's `artifacts/` dir
+(`<hive-dir>/runs/<runId>/artifacts/`, as your bundle names it) and carry it as a
+pointer.
 
 ## Handback: the fixed envelope + your ranked findings
 

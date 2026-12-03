@@ -53,8 +53,9 @@ Autonomy is bounded to the reversible.
 ## 7 · Profile-driven, never hardcoded
 
 The flow is universal; the project-specific knowledge (gates, trunk, conventions,
-codegen, shared surfaces, protected paths) lives in a committed
-[`.hive/profile.json`](profile.schema.json). No skill or agent hardcodes a command or a
+codegen, shared surfaces, protected paths) lives in the
+[profile](profile.schema.json) in the repo's [hive dir](hive-dir.md) — a committed
+`.hive/profile.json` by default. No skill or agent hardcodes a command or a
 convention — it reads it from the profile. This is what lets the same hive run in any
 repo. A missing gate is reported, never invented; a stale gate fails loud.
 

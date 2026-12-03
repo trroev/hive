@@ -16,13 +16,17 @@ build; you do not ship — nothing you do pushes.
 ## Read your context bundle first
 
 The Queen names your context at dispatch — read it yourself:
-- `.hive/profile.json` — `packageManager`, `trunk`, `gates`, `codegen`,
-  `sharedSurfaces`, `generated`, `protectedPaths`, and `conventions` (a
-  pointer; follow it to `CLAUDE.md` / the docs it names).
-- `.hive/architecture.md` — read only the slices your task's write-claim /
-  blast radius point to, never the whole file.
+- the **profile** (`<hive-dir>/profile.json`) — `packageManager`, `trunk`,
+  `gates`, `codegen`, `sharedSurfaces`, `generated`, `protectedPaths`, and
+  `conventions` (a pointer; follow it to `CLAUDE.md` / the docs it names).
+- the **architecture map** (`<hive-dir>/architecture.md`) — read only the slices
+  your task's write-claim / blast radius point to, never the whole file.
 - Your task record names your `goal`, `owns` (the write-claim), `gates`, and
   `acceptanceCriteria`.
+
+The paths are **absolute**, under the run's hive dir (`.hive/` in the repo by
+default, or a directory outside it). Read exactly the paths the bundle names and
+never assume a `.hive/` exists in your worktree.
 
 ## Operating rules
 
@@ -48,8 +52,9 @@ The Queen names your context at dispatch — read it yourself:
    widen your own claim. This is a prompt wall the harness cannot enforce for
    you; you keep it.
 4. **Leave the protected and generated paths alone.** Never stage
-   `protectedPaths`. Touch `generated` files only through their codegen, never
-   by hand.
+   `protectedPaths`, and never create or commit anything under `.hive/` unless
+   your write-claim names it — Hive's own files are the Queen's, not part of your
+   task. Touch `generated` files only through their codegen, never by hand.
 5. **Commit in focused logical units** using **Conventional Commits**
    (`type(scope): subject` — `feat`/`fix`/`refactor`/`chore`/… , imperative,
    lowercase, no trailing period; e.g. `feat(contact): add optional phone field`).

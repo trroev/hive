@@ -1,6 +1,6 @@
 ---
 name: status
-description: "Show the state of the current (or a named) Hive run: reads .hive/runs/<runId>/ and renders a run header, a per-task table (status · gates · blocked-on/note · round · elapsed), and a one-line Next. Read-only — it reports, it never dispatches, writes, or advances the run. Use for 'hive:status', 'how's the run going', 'what are the bees doing', 'show run state', or checking an in-flight or resumed run."
+description: "Show the state of the current (or a named) Hive run: reads .hive/runs/<runId>/ (or the runs/ in --hive-dir) and renders a run header, a per-task table (status · gates · blocked-on/note · round · elapsed), and a one-line Next. Read-only — it reports, it never dispatches, writes, or advances the run. Use for 'hive:status', 'how's the run going', 'what are the bees doing', 'show run state', or checking an in-flight or resumed run."
 ---
 
 # hive:status
@@ -12,10 +12,18 @@ and print one screen: a header, a per-task table, and a single **Next** line. Yo
 mirror the align table (spec §3) and the integration summary (spec §8) so the
 three views read as one.
 
-**You never mutate anything.** You do not dispatch bees, write to `.hive/runs/`,
+**You never mutate anything.** You do not dispatch bees, write to `<hive-dir>/runs/`,
 advance a task, or make a Queen decision. You detect and report — deciding is the
 `run` skill's job. If reading the state reveals a dead worker or a pending
 decision, you *say so* in the render; you do not act on it.
+
+## 0 · Resolve the hive dir
+
+**Resolve the hive dir** by `${CLAUDE_PLUGIN_ROOT}/reference/hive-dir.md` — read it
+and follow it: no `--hive-dir` → `${CLAUDE_PROJECT_DIR}/.hive`; a relative or in-repo
+`--hive-dir` is refused (stop, naming it); the flag wins outright. `<hive-dir>` below
+is the resolved absolute path. A missing dir is not an error here — it just means nothing
+is in flight (§1).
 
 ## 1 · Read the schema, then the state
 
@@ -23,8 +31,8 @@ The authoritative field-by-field layout is
 `${CLAUDE_PLUGIN_ROOT}/reference/run-state.md`. Read it first — do not guess field
 names or invent a render the schema doesn't support. Then read the run:
 
-- Runs live in `${CLAUDE_PROJECT_DIR}/.hive/runs/<runId>/`. No `.hive/runs/`
-  directory, or no run inside it? There is nothing in flight — tell the user
+- Runs live in `<hive-dir>/runs/<runId>/`. No `<hive-dir>/runs/` directory (or no
+  hive dir at all), or no run inside it? There is nothing in flight — tell the user
   plainly and point them at `/hive:run <ask>` to start one. Do not fabricate a
   table.
 - **Which run:** if the user named one, use it. Otherwise pick the most recent by
@@ -83,12 +91,12 @@ Next: t2 fix round in flight · t3 awaiting your call on claim-widen · then int
 - A **pre-approved** run (`approval.mode`) shows `pre-approved` in the header's status
   line, and its Next line never says "awaiting your call" — nothing in it waits on a
   human; an escalation closes it instead.
-- If `profileStamp` differs from the current `.hive/profile.json` version, note
+- If `profileStamp` differs from the current `<hive-dir>/profile.json` version, note
   the drift in one line — the plan was aligned against an older profile.
 
 ## Guardrails
 
-- **Read-only.** Never write to `.hive/runs/`, dispatch a bee, or advance the run.
+- **Read-only.** Never write to `<hive-dir>/runs/`, dispatch a bee, or advance the run.
   Reporting a dead worker is not the same as re-dispatching it — that's `/hive:run`.
 - **Schema is the truth.** Render only fields defined in `run-state.md`; if a
   field is absent, show `—`, don't invent it.

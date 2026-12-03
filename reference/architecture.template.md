@@ -1,5 +1,5 @@
 <!--
-  TEMPLATE for .hive/architecture.md — the committed architecture map.
+  TEMPLATE for <hive-dir>/architecture.md — the architecture map (committed at .hive/architecture.md by default).
   Written ONLY by /hive:init (first generation) and /hive:resync (regenerate + re-stamp).
   It is a refreshed-on-read PRIOR, never a source of truth: the code is always the truth.
   Copy this shape, fill the slices from the Scout survey, and stamp the header to HEAD.
